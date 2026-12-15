@@ -26,6 +26,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -44,6 +46,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
         address: site.address,
         telephone: site.phone,
         url: Astro.site?.toString(),
+        logo: new URL('/brand/dalbhat-seal-512.png', Astro.site ?? Astro.url).toString(),
       })}
     />
   </head>
