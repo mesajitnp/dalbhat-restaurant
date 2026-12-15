@@ -9,9 +9,18 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWit
   <div class="dhaka-band h-[7px]" aria-hidden="true"></div>
   <div class="border-b border-maroon/15">
     <div class="container-page flex h-[4.25rem] items-center justify-between gap-4">
-      <a href="/" class="group flex items-baseline gap-2.5 leading-none" aria-label={`${site.name} home`}>
-        <span class="font-display text-[1.65rem] text-maroon">DalBhat</span>
-        <span lang="ne" class="text-lg text-chili transition group-hover:text-brass">दाल भात</span>
+      <a href="/" class="group flex items-center gap-3 leading-none" aria-label={`${site.name} home`}>
+        <img
+          src="/brand/dalbhat-seal-compact.svg"
+          alt=""
+          width="48"
+          height="48"
+          class="h-11 w-11 shrink-0 transition duration-500 ease-plate group-hover:rotate-[8deg] sm:h-12 sm:w-12"
+        />
+        <span class="flex items-baseline gap-2.5">
+          <span class="font-display text-[1.65rem] text-maroon">DalBhat</span>
+          <span lang="ne" class="hidden text-lg text-chili transition group-hover:text-brass sm:inline">दाल भात</span>
+        </span>
       </a>
 
       <nav class="hidden items-center gap-7 md:flex" aria-label="Main">
