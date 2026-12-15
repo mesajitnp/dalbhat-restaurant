@@ -20,6 +20,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (!isValidPhone(phone)) return json({ error: 'Please enter a valid phone number.' }, 400);
   if (email && !/^\S+@\S+\.\S+$/.test(email)) return json({ error: 'Please enter a valid email.' }, 400);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return json({ error: 'Please choose a date.' }, 400);
+  // Same rule as the database policy: today or later, in Nepal time.
+  const todayNpt = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' });
+  if (date < todayNpt) return json({ error: 'Please choose today or a future date.' }, 400);
   if (!/^\d{2}:\d{2}$/.test(time)) return json({ error: 'Please choose a time.' }, 400);
   if (guests < 1 || guests > 20) return json({ error: 'Guests must be between 1 and 20.' }, 400);
 
