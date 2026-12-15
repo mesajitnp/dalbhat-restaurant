@@ -34,7 +34,7 @@ Without Supabase settings the public site runs on the sample menu in `src/data/s
 ## Connecting Supabase
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. In **SQL Editor**, run `supabase/migrations/0001_init.sql`, then `supabase/seed.sql` to load the sample menu.
+2. In **SQL Editor**, run `supabase/migrations/0001_init.sql`, then `supabase/migrations/0002_grants.sql`, then `supabase/seed.sql` to load the sample menu.
 3. Copy the project URL and anon key from **Project settings → API** into `.env`.
 4. In **Authentication → Users**, add a user with an email and password for the restaurant admin. Under **Authentication → Providers → Email**, turn off "Allow new users to sign up".
 5. Give that user admin access in the SQL editor:
