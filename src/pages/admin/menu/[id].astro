@@ -1,6 +1,6 @@
 ---
 import Admin from '@/layouts/Admin.astro';
-import { fileFrom, flash, pathFromUrl, removeImage, uploadImage } from '@/lib/admin';
+import { dbErrorMessage, fileFrom, flash, pathFromUrl, removeImage, uploadImage } from '@/lib/admin';
 import type { Category, MenuItem } from '@/lib/types';
 import { int, str } from '@/lib/validate';
 
@@ -40,6 +40,9 @@ if (Astro.request.method === 'POST') {
       is_veg: form.get('is_veg') === 'on',
       is_available: form.get('is_available') === 'on',
       is_featured: form.get('is_featured') === 'on',
+      is_bestseller: form.get('is_bestseller') === 'on',
+      is_chef_special: form.get('is_chef_special') === 'on',
+      chef_note: str(form.get('chef_note'), 240) || null,
       spice_level: Math.min(3, Math.max(0, int(form.get('spice_level')))),
       tags: str(form.get('tags'), 300).split(',').map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 15),
       sort: int(form.get('sort'), 0),
@@ -62,7 +65,7 @@ if (Astro.request.method === 'POST') {
         const res = isNew
           ? await db.from('menu_items').insert(values)
           : await db.from('menu_items').update(values).eq('id', id);
-        if (res.error) error = res.error.message;
+        if (res.error) error = dbErrorMessage(res.error.message);
         else {
           if (values.image_url !== originalImage) await removeImage(db, pathFromUrl(originalImage));
           return Astro.redirect(flash('/admin/menu', 'ok', `${values.name} saved.`));
@@ -99,6 +102,17 @@ if (Astro.request.method === 'POST') {
         <label class="flex items-center gap-2"><input type="checkbox" name="is_available" checked={item.is_available} /> Available</label>
         <label class="flex items-center gap-2"><input type="checkbox" name="is_featured" checked={item.is_featured} /> Show as popular</label>
       </div>
+      <fieldset class="rounded-md border border-maroon/15 bg-rice/60 p-4 sm:col-span-2">
+        <legend class="px-1 text-sm font-semibold text-maroon">Homepage</legend>
+        <div class="flex flex-wrap gap-5">
+          <label class="flex items-center gap-2"><input type="checkbox" name="is_bestseller" checked={item.is_bestseller} /> Best seller</label>
+          <label class="flex items-center gap-2"><input type="checkbox" name="is_chef_special" checked={item.is_chef_special} /> Chef’s special</label>
+        </div>
+        <label class="mt-3 block"><span class="label">Chef’s note (shown with chef’s specials)</span>
+          <textarea class="input" name="chef_note" rows="2" maxlength="240" placeholder="Goat on the bone, cooked low for three hours…">{item.chef_note ?? ''}</textarea>
+        </label>
+        <p class="mt-2 text-xs text-ink/50">The homepage shows up to 6 best sellers and 3 chef’s specials, in display order. Sold-out dishes are hidden.</p>
+      </fieldset>
       <div class="sm:col-span-2">
         <span class="label">Photo</span>
         {item.image_url && (

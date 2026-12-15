@@ -13,7 +13,7 @@ export default function CartButton() {
     <button
       type="button"
       onClick={() => $cartOpen.set(true)}
-      className="relative rounded-full bg-chili p-2.5 text-white transition hover:bg-chili-dark"
+      className="relative inline-flex items-center gap-2 rounded-[3px] bg-chili px-3 py-2.5 text-sm font-semibold text-rice transition hover:bg-chili-dark"
       aria-label={`Open cart, ${shown} item${shown === 1 ? '' : 's'}`}
     >
       <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -21,8 +21,9 @@ export default function CartButton() {
         <circle cx="10" cy="20" r="1.5" />
         <circle cx="18" cy="20" r="1.5" />
       </svg>
+      <span className="hidden sm:inline">Order</span>
       {shown > 0 && (
-        <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-turmeric px-1 text-xs font-bold text-maroon">
+        <span className="grid h-5 min-w-5 place-items-center rounded-full bg-turmeric px-1 text-xs font-bold text-soot">
           {shown}
         </span>
       )}

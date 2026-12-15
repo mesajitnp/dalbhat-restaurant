@@ -69,3 +69,11 @@ export const STATUS_COLORS: Record<string, string> = {
   completed: 'bg-leaf/15 text-leaf',
   cancelled: 'bg-chili/10 text-chili',
 };
+
+/** Explain the one setup error admins are likely to hit after this update. */
+export function dbErrorMessage(message: string) {
+  if (/is_bestseller|is_chef_special|chef_note|offers/.test(message) && /column|relation|schema cache|does not exist/i.test(message)) {
+    return 'The database needs the homepage update. Run supabase/migrations/0003_homepage.sql in the Supabase SQL editor, then try again.';
+  }
+  return message;
+}

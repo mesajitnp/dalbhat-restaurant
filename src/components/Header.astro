@@ -5,49 +5,52 @@ const path = Astro.url.pathname;
 const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
 ---
 
-<header class="sticky top-0 z-40 border-b border-maroon/10 bg-rice/90 backdrop-blur">
-  <div class="container-page flex h-16 items-center justify-between gap-4">
-    <a href="/" class="flex items-center gap-2">
-      <img src="/favicon.svg" alt="" class="h-9 w-9" width="36" height="36" />
-      <span class="font-display text-xl font-bold text-maroon">{site.name}</span>
-    </a>
+<header class="sticky top-0 z-40 bg-rice/95 backdrop-blur-sm">
+  <div class="dhaka-band h-[7px]" aria-hidden="true"></div>
+  <div class="border-b border-maroon/15">
+    <div class="container-page flex h-[4.25rem] items-center justify-between gap-4">
+      <a href="/" class="group flex items-baseline gap-2.5 leading-none" aria-label={`${site.name} home`}>
+        <span class="font-display text-[1.65rem] text-maroon">DalBhat</span>
+        <span lang="ne" class="text-lg text-chili transition group-hover:text-brass">दाल भात</span>
+      </a>
 
-    <nav class="hidden items-center gap-6 md:flex" aria-label="Main">
-      {nav.map((n) => (
-        <a
-          href={n.href}
-          class:list={[
-            'text-sm font-medium transition hover:text-chili',
-            isActive(n.href) ? 'text-chili' : 'text-ink/80',
-          ]}
-          aria-current={isActive(n.href) ? 'page' : undefined}
+      <nav class="hidden items-center gap-7 md:flex" aria-label="Main">
+        {nav.filter((n) => n.href !== '/').map((n) => (
+          <a
+            href={n.href}
+            class:list={[
+              'relative py-1 text-[0.95rem] transition hover:text-chili',
+              isActive(n.href) ? 'text-chili after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:bg-chili' : 'text-ink/80',
+            ]}
+            aria-current={isActive(n.href) ? 'page' : undefined}
+          >
+            {n.label}
+          </a>
+        ))}
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <a href="/reservations" class="btn-outline hidden px-4 py-2 sm:inline-flex">Book a table</a>
+        <CartButton client:load />
+        <button
+          type="button"
+          id="menu-toggle"
+          class="p-2 text-maroon md:hidden"
+          aria-label="Open menu"
+          aria-expanded="false"
+          aria-controls="mobile-nav"
         >
-          {n.label}
-        </a>
-      ))}
-    </nav>
-
-    <div class="flex items-center gap-2">
-      <a href="/reservations" class="btn-outline hidden sm:inline-flex">Book a table</a>
-      <CartButton client:load />
-      <button
-        type="button"
-        id="menu-toggle"
-        class="rounded-full p-2 text-maroon md:hidden"
-        aria-label="Open menu"
-        aria-expanded="false"
-        aria-controls="mobile-nav"
-      >
-        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-      </button>
+          <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h16" /></svg>
+        </button>
+      </div>
     </div>
   </div>
-  <nav id="mobile-nav" class="hidden border-t border-maroon/10 bg-rice md:hidden" aria-label="Mobile">
-    <div class="container-page flex flex-col py-2">
+  <nav id="mobile-nav" class="hidden border-b border-maroon/15 bg-rice md:hidden" aria-label="Mobile">
+    <div class="container-page flex flex-col py-3">
       {nav.map((n) => (
-        <a href={n.href} class:list={['py-2 font-medium', isActive(n.href) ? 'text-chili' : 'text-ink']}>{n.label}</a>
+        <a href={n.href} class:list={['border-b border-maroon/10 py-3 font-display text-lg last:border-0', isActive(n.href) ? 'text-chili' : 'text-maroon']}>{n.label}</a>
       ))}
-      <a href="/reservations" class="py-2 font-medium text-ink">Book a table</a>
+      <a href="/reservations" class="btn-primary mt-3">Book a table</a>
     </div>
   </nav>
 </header>

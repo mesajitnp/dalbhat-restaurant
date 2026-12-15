@@ -1,0 +1,14 @@
+---
+interface Props {
+  veg: boolean;
+}
+const { veg } = Astro.props;
+---
+
+<span
+  class:list={['inline-grid h-3.5 w-3.5 shrink-0 place-items-center border', veg ? 'border-leaf' : 'border-chili']}
+  title={veg ? 'Vegetarian' : 'Non-vegetarian'}
+>
+  <span class:list={['h-1.5 w-1.5 rounded-full', veg ? 'bg-leaf' : 'bg-chili']}></span>
+  <span class="sr-only">{veg ? 'Vegetarian' : 'Non-vegetarian'}</span>
+</span>

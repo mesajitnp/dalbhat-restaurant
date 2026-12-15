@@ -1,0 +1,308 @@
+---
+import Thali from '@/components/art/Thali.astro';
+import Steamer from '@/components/art/Steamer.astro';
+import Tapari from '@/components/art/Tapari.astro';
+import type { HeroSlide } from '@/data/home';
+
+interface Props {
+  slides: HeroSlide[];
+}
+const { slides } = Astro.props;
+const deva = ['०१', '०२', '०३', '०४', '०५', '०६'];
+---
+
+<section
+  class="hero relative overflow-hidden"
+  data-hero
+  data-tone={slides[0]?.tone}
+  aria-roledescription="carousel"
+  aria-label="Dishes from our kitchen"
+>
+  <div class="grid">
+    {slides.map((s, i) => (
+      <div
+        id={`hero-slide-${s.key}`}
+        class:list={['hero-slide grain [grid-area:1/1]', `tone-${s.tone}`, { 'is-active': i === 0 }]}
+        role="tabpanel"
+        aria-roledescription="slide"
+        aria-label={`${i + 1} of ${slides.length}: ${s.tab}`}
+        aria-hidden={i === 0 ? undefined : 'true'}
+        inert={i === 0 ? undefined : true}
+        data-index={i}
+      >
+        <p lang="ne" class="hero-watermark" aria-hidden="true">{s.np}</p>
+        <div class="container-page relative grid items-center gap-6 pt-10 pb-28 md:min-h-[min(86vh,46rem)] md:grid-cols-[1.05fr_1fr] md:gap-10 md:pt-12 md:pb-32">
+          <div class="relative z-10 max-w-xl">
+            <p class="rise eyebrow hero-eyebrow flex items-center gap-3">
+              <span lang="ne" class="font-deva text-base tracking-normal normal-case">{s.np}</span>
+              <span class="h-px w-8 bg-current opacity-50"></span>
+              {s.eyebrow}
+            </p>
+            {i === 0
+              ? <h1 class="rise hero-title">{s.title}</h1>
+              : <h2 class="rise hero-title">{s.title}</h2>}
+            <p class="rise hero-body">{s.body}</p>
+            <div class="rise mt-8 flex flex-wrap gap-3">
+              <a href={s.primary.href} class:list={['px-6 py-3', s.tone === 'paper' ? 'btn-primary' : 'btn-brass']} tabindex={i === 0 ? undefined : -1}>{s.primary.label}</a>
+              <a href={s.secondary.href} class="hero-secondary btn border px-6 py-3" tabindex={i === 0 ? undefined : -1}>{s.secondary.label}</a>
+            </div>
+          </div>
+          <div class="hero-art relative mx-auto w-full max-w-[22rem] sm:max-w-md md:max-w-[34rem]">
+            <svg class="hero-orbit" viewBox="0 0 400 400" aria-hidden="true">
+              <circle cx="200" cy="200" r="198" fill="none" stroke="currentColor" stroke-width="0.6" />
+              <circle cx="200" cy="200" r="186" fill="none" stroke="currentColor" stroke-width="0.6" stroke-dasharray="1 7" />
+            </svg>
+            <div class="hero-plate">
+              {s.image
+                ? <img src={s.image} alt="" class="aspect-square w-full rounded-full object-cover" loading={i === 0 ? 'eager' : 'lazy'} />
+                : s.art === 'thali' ? <Thali id={`hero-${s.key}`} class="w-full" />
+                : s.art === 'steamer' ? <Steamer id={`hero-${s.key}`} class="w-full" />
+                : <Tapari id={`hero-${s.key}`} class="w-full" />}
+            </div>
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+
+  {slides.length > 1 && (
+    <div class="hero-ctl absolute inset-x-0 bottom-0 z-20">
+      <div class="container-page flex items-end justify-between gap-4 pb-6">
+        <div class="flex flex-1 gap-5 sm:gap-8" role="tablist" aria-label="Choose a dish">
+          {slides.map((s, i) => (
+            <button
+              type="button"
+              role="tab"
+              class="hero-tab group min-w-0 flex-1 text-left sm:max-w-44"
+              aria-selected={i === 0 ? 'true' : 'false'}
+              aria-controls={`hero-slide-${s.key}`}
+              tabindex={i === 0 ? 0 : -1}
+              data-to={i}
+            >
+              <span class="block h-[2px] w-full overflow-hidden bg-current/20"><span class="hero-bar block h-full w-full origin-left bg-current"></span></span>
+              <span class="mt-2 flex items-baseline gap-2 text-sm">
+                <span lang="ne" class="opacity-60">{deva[i]}</span>
+                <span class="truncate font-medium">{s.tab}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        <div class="hidden gap-2 sm:flex">
+          <button type="button" class="hero-arrow" data-step="-1" aria-label="Previous dish">
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <button type="button" class="hero-arrow" data-step="1" aria-label="Next dish">
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+          <button type="button" class="hero-arrow" data-pause aria-label="Pause slideshow" aria-pressed="false">
+            <svg viewBox="0 0 24 24" class="pause-icon h-4 w-4" fill="currentColor"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>
+            <svg viewBox="0 0 24 24" class="play-icon hidden h-4 w-4" fill="currentColor"><path d="M8 5l11 7-11 7z" /></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  )}
+</section>
+
+<style>
+  .hero-slide {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.9s var(--ease-plate),
+      visibility 0s linear 0.9s;
+  }
+  .hero-slide.is-active {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.9s var(--ease-plate);
+  }
+  .tone-paper { background-color: var(--color-rice); color: var(--color-ink); }
+  .tone-moss { background-color: var(--color-moss); color: var(--color-rice); }
+  .tone-soot { background-color: var(--color-soot); color: var(--color-rice); }
+
+  .hero-watermark {
+    position: absolute;
+    right: -2vw;
+    bottom: -0.32em;
+    font-family: var(--font-deva);
+    font-size: clamp(9rem, 26vw, 24rem);
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0.07;
+    transform: translateX(4%);
+    transition: transform 1.6s var(--ease-plate);
+  }
+  .is-active .hero-watermark { transform: translateX(0); }
+  .tone-paper .hero-watermark { color: var(--color-chili); opacity: 0.08; }
+  .tone-moss .hero-watermark,
+  .tone-soot .hero-watermark { color: var(--color-turmeric); }
+
+  .hero-eyebrow { color: var(--color-chili); }
+  .tone-moss .hero-eyebrow, .tone-soot .hero-eyebrow { color: var(--color-turmeric); }
+
+  .hero-title {
+    margin-top: 1.25rem;
+    font-size: clamp(2.6rem, 5.6vw, 4.6rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    color: inherit;
+    text-wrap: balance;
+  }
+  .tone-paper .hero-title { color: var(--color-maroon); }
+  .hero-body {
+    margin-top: 1.4rem;
+    max-width: 30rem;
+    font-size: 1.075rem;
+    line-height: 1.65;
+    opacity: 0.78;
+  }
+  .hero-secondary { border-color: color-mix(in srgb, currentColor 35%, transparent); }
+  .hero-secondary:hover { border-color: currentColor; }
+
+  .rise {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.7s var(--ease-plate), transform 0.9s var(--ease-plate);
+  }
+  .is-active .rise { opacity: 1; transform: none; }
+  .is-active .rise:nth-child(2) { transition-delay: 0.08s; }
+  .is-active .rise:nth-child(3) { transition-delay: 0.16s; }
+  .is-active .rise:nth-child(4) { transition-delay: 0.24s; }
+
+  .hero-orbit {
+    position: absolute;
+    inset: -5%;
+    width: 110%;
+    height: 110%;
+    opacity: 0.35;
+  }
+  .tone-paper .hero-orbit { color: var(--color-brass); opacity: 0.6; }
+  .hero-plate {
+    transform: rotate(-24deg) scale(0.92);
+    transition: transform 1.4s var(--ease-plate);
+  }
+  .is-active .hero-plate { transform: none; }
+
+  .hero[data-tone='paper'] .hero-ctl { color: var(--color-maroon); }
+  .hero[data-tone='moss'] .hero-ctl,
+  .hero[data-tone='soot'] .hero-ctl { color: var(--color-rice); }
+  .hero-ctl { transition: color 0.6s; }
+  .hero-tab[aria-selected='false'] { opacity: 0.55; }
+  .hero-tab:hover { opacity: 1; }
+  .hero-bar { transform: scaleX(0); }
+  .hero-tab[aria-selected='true'] .hero-bar { transform: scaleX(1); }
+  .hero.is-playing .hero-tab[aria-selected='true'] .hero-bar {
+    animation: hero-progress var(--hero-delay, 7s) linear forwards;
+  }
+  .hero.is-paused .hero-bar { animation-play-state: paused !important; }
+  @keyframes hero-progress {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  .hero-arrow {
+    display: grid;
+    place-items: center;
+    height: 2.5rem;
+    width: 2.5rem;
+    border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-radius: 999px;
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+  .hero-arrow:hover { border-color: currentColor; background: color-mix(in srgb, currentColor 8%, transparent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-slide, .rise, .hero-plate, .hero-watermark { transition: none !important; }
+    .rise, .hero-plate { transform: none; }
+  }
+</style>
+
+<script>
+  const DELAY = 7000;
+  document.querySelectorAll<HTMLElement>('[data-hero]').forEach((root) => {
+    const slides = [...root.querySelectorAll<HTMLElement>('.hero-slide')];
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('.hero-tab')];
+    const pauseBtn = root.querySelector<HTMLButtonElement>('[data-pause]');
+    if (slides.length < 2) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let index = 0;
+    let userPaused = reduced;
+    root.style.setProperty('--hero-delay', `${DELAY}ms`);
+
+    const show = (next: number, focusTab = false) => {
+      index = (next + slides.length) % slides.length;
+      slides.forEach((s, i) => {
+        const on = i === index;
+        s.classList.toggle('is-active', on);
+        s.toggleAttribute('inert', !on);
+        if (on) s.removeAttribute('aria-hidden');
+        else s.setAttribute('aria-hidden', 'true');
+        s.querySelectorAll('a').forEach((a) => (on ? a.removeAttribute('tabindex') : a.setAttribute('tabindex', '-1')));
+      });
+      tabs.forEach((t, i) => {
+        t.setAttribute('aria-selected', String(i === index));
+        t.tabIndex = i === index ? 0 : -1;
+        // Restart the progress animation on the newly active tab.
+        const bar = t.querySelector<HTMLElement>('.hero-bar');
+        if (bar) {
+          bar.style.animation = 'none';
+          void bar.offsetWidth;
+          bar.style.animation = '';
+        }
+      });
+      root.dataset.tone = slides[index].className.match(/tone-(\w+)/)?.[1] ?? 'paper';
+      if (focusTab) tabs[index]?.focus();
+    };
+
+    const setPlaying = () => {
+      const hovering = root.matches(':hover') || root.contains(document.activeElement);
+      root.classList.toggle('is-playing', !userPaused);
+      root.classList.toggle('is-paused', userPaused || hovering || document.hidden);
+    };
+
+    // The active tab's progress bar drives autoplay: when it fills, move on.
+    root.addEventListener('animationend', (e) => {
+      if ((e.target as HTMLElement).classList.contains('hero-bar')) show(index + 1);
+    });
+
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => show(i));
+      t.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') { e.preventDefault(); show(index + 1, true); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); show(index - 1, true); }
+      });
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) =>
+      b.addEventListener('click', () => show(index + Number(b.dataset.step))),
+    );
+    pauseBtn?.addEventListener('click', () => {
+      userPaused = !userPaused;
+      pauseBtn.setAttribute('aria-pressed', String(userPaused));
+      pauseBtn.setAttribute('aria-label', userPaused ? 'Play slideshow' : 'Pause slideshow');
+      pauseBtn.querySelector('.pause-icon')?.classList.toggle('hidden', userPaused);
+      pauseBtn.querySelector('.play-icon')?.classList.toggle('hidden', !userPaused);
+      setPlaying();
+    });
+    if (userPaused && pauseBtn) {
+      pauseBtn.setAttribute('aria-pressed', 'true');
+      pauseBtn.setAttribute('aria-label', 'Play slideshow');
+      pauseBtn.querySelector('.pause-icon')?.classList.add('hidden');
+      pauseBtn.querySelector('.play-icon')?.classList.remove('hidden');
+    }
+
+    ['mouseenter', 'mouseleave', 'focusin', 'focusout'].forEach((ev) => root.addEventListener(ev, () => requestAnimationFrame(setPlaying)));
+    document.addEventListener('visibilitychange', setPlaying);
+
+    // Swipe on touch screens.
+    let startX = 0;
+    let startY = 0;
+    root.addEventListener('pointerdown', (e) => { startX = e.clientX; startY = e.clientY; });
+    root.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - startX;
+      if (e.pointerType !== 'mouse' && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - startY)) show(index + (dx < 0 ? 1 : -1));
+    });
+
+    setPlaying();
+  });
+</script>

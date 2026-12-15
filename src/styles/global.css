@@ -1,18 +1,29 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-rice: #fbf7ef;
-  --color-rice-dark: #f3ead8;
-  --color-turmeric: #e3a008;
-  --color-turmeric-dark: #b77f05;
-  --color-chili: #b91c1c;
-  --color-chili-dark: #8f1414;
-  --color-maroon: #4a1515;
-  --color-leaf: #2f7d32;
-  --color-ink: #2b1d14;
+  /* Paper and earth */
+  --color-rice: #f5eee0;
+  --color-rice-dark: #eadfc8;
+  --color-lokta: #e2d3b4;
+  --color-ink: #24170f;
+  --color-soot: #1c130d;
+  --color-maroon: #4b1c14;
+  /* Sindoor red */
+  --color-chili: #a8261b;
+  --color-chili-dark: #7f1a12;
+  /* Brass and turmeric */
+  --color-turmeric: #e3a33c;
+  --color-turmeric-dark: #9c6b12;
+  --color-brass: #b5893b;
+  --color-brass-light: #d9b56a;
+  --color-leaf: #3f6b3a;
+  --color-moss: #23301f;
 
-  --font-display: 'Georgia', 'Iowan Old Style', 'Times New Roman', serif;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Devanagari', sans-serif;
+  --font-display: 'Young Serif', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-deva: 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', 'Kohinoor Devanagari', serif;
+
+  --ease-plate: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
@@ -21,9 +32,18 @@
   }
   body {
     @apply bg-rice text-ink font-sans antialiased;
+    background-image: url('/textures/lokta.svg');
   }
   h1, h2, h3 {
     @apply font-display text-maroon;
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: -0.01em;
+  }
+  /* Devanagari text uses the Tiro face wherever it appears. */
+  :lang(ne) {
+    font-family: var(--font-deva);
+    letter-spacing: 0;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-turmeric;
@@ -35,7 +55,7 @@
 }
 
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-[3px] px-5 py-2.5 text-sm font-semibold tracking-wide transition disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @utility btn-primary {
@@ -43,7 +63,11 @@
 }
 
 @utility btn-outline {
-  @apply btn border border-maroon/30 text-maroon hover:bg-maroon/5;
+  @apply btn border border-maroon/40 text-maroon hover:border-maroon hover:bg-maroon/5;
+}
+
+@utility btn-brass {
+  @apply btn bg-turmeric text-soot hover:bg-brass-light;
 }
 
 @utility btn-whatsapp {
@@ -59,7 +83,56 @@
 }
 
 @utility card {
-  @apply rounded-2xl border border-maroon/10 bg-white shadow-sm;
+  @apply rounded-md border border-maroon/15 bg-[#fffcf5] shadow-[0_1px_0_rgb(75_28_20/0.06)];
+}
+
+/* Woven dhaka band, used as a trim like the edge of a topi. */
+@utility dhaka-band {
+  background-image: url('/textures/dhaka.svg');
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+  height: 12px;
+}
+
+/* Lokta paper grain over any background colour. */
+@utility grain {
+  position: relative;
+  isolation: isolate;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: url('/textures/lokta.svg');
+    mix-blend-mode: multiply;
+    opacity: 0.9;
+  }
+}
+@utility grain-light {
+  position: relative;
+  isolation: isolate;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: url('/textures/lokta.svg');
+    mix-blend-mode: screen;
+    filter: invert(1);
+    opacity: 0.18;
+  }
+}
+
+/* Small caps label above section titles. */
+@utility eyebrow {
+  @apply text-[0.7rem] font-semibold tracking-[0.22em] uppercase;
+}
+
+/* Dotted leader between a dish name and its price, like a printed menu. */
+@utility leader {
+  @apply mx-2 min-w-6 flex-1 translate-y-[-0.3em] border-b-2 border-dotted border-current opacity-25;
 }
 
 @utility prose-blog {

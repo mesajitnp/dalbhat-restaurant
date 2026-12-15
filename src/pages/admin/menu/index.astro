@@ -1,7 +1,7 @@
 ---
 import Admin from '@/layouts/Admin.astro';
 import { formatPrice } from '@/config/site';
-import { flash } from '@/lib/admin';
+import { dbErrorMessage, flash } from '@/lib/admin';
 import type { Category, MenuItem } from '@/lib/types';
 import { int, slugify, str } from '@/lib/validate';
 
@@ -20,6 +20,12 @@ if (Astro.request.method === 'POST') {
     if (price < 0 || price > 100000) return Astro.redirect(flash(here, 'err', 'Price must be between 0 and 100,000.'));
     ({ error } = await db.from('menu_items').update({ price, is_available: form.get('is_available') === 'on' }).eq('id', str(form.get('id'), 64)));
     ok = 'Item updated.';
+  } else if (action === 'flags') {
+    // Homepage toggles: best seller / chef's special.
+    const field = form.get('field');
+    if (field !== 'is_bestseller' && field !== 'is_chef_special') return Astro.redirect(flash(here, 'err', 'Unknown setting.'));
+    ({ error } = await db.from('menu_items').update({ [field]: form.get('value') === 'true' }).eq('id', str(form.get('id'), 64)));
+    ok = 'Homepage updated.';
   } else if (action === 'add-category') {
     const name = str(form.get('name'), 60);
     if (!name) return Astro.redirect(flash(here, 'err', 'Category name is required.'));
@@ -38,7 +44,7 @@ if (Astro.request.method === 'POST') {
     ({ error } = await db.from('categories').delete().eq('id', id));
     ok = 'Category deleted.';
   }
-  return Astro.redirect(flash(here, error ? 'err' : 'ok', error ? error.message : ok));
+  return Astro.redirect(flash(here, error ? 'err' : 'ok', error ? dbErrorMessage(error.message) : ok));
 }
 
 const [cats, items] = await Promise.all([
@@ -91,6 +97,21 @@ const uncategorised = menu.filter((m) => !categories.some((c) => c.id === m.cate
               <div class="min-w-40 flex-1">
                 <a href={`/admin/menu/${m.id}`} class="font-semibold hover:text-chili">{m.name}</a>
                 <p class="text-xs text-ink/50">{m.is_veg ? '🟢 Veg' : '🔴 Non-veg'}{m.is_featured && ' · ⭐ Popular'} · {formatPrice(m.price)}</p>
+              </div>
+              <div class="flex gap-1.5">
+                {([['is_bestseller', 'Best seller'], ['is_chef_special', 'Chef’s special']] as const).map(([field, label]) => (
+                  <form method="post">
+                    <input type="hidden" name="action" value="flags" />
+                    <input type="hidden" name="id" value={m.id} />
+                    <input type="hidden" name="field" value={field} />
+                    <input type="hidden" name="value" value={String(!m[field])} />
+                    <button
+                      class:list={['rounded-full border px-2.5 py-1 text-xs font-medium transition', m[field] ? 'border-turmeric bg-turmeric/25 text-maroon' : 'border-maroon/15 text-ink/45 hover:border-maroon/40 hover:text-ink']}
+                      aria-pressed={m[field] ? 'true' : 'false'}
+                      title={m[field] ? `Remove from homepage ${label.toLowerCase()}s` : `Show on homepage as ${label.toLowerCase()}`}
+                    >{m[field] ? '✓ ' : '+ '}{label}</button>
+                  </form>
+                ))}
               </div>
               <form method="post" class="flex items-center gap-2">
                 <input type="hidden" name="action" value="quick" />

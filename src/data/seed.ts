@@ -1,6 +1,6 @@
 // Sample content used until Supabase is connected, and as the initial seed.
 // All dishes and prices are PLACEHOLDERS.
-import type { Category, GalleryImage, MenuItem, Post } from '../lib/types.ts';
+import type { Category, GalleryImage, MenuItem, Offer, Post } from '../lib/types.ts';
 
 export const seedCategories: Category[] = [
   { id: 'c-dalbhat', name: 'Dal Bhat Sets', slug: 'dal-bhat-sets', sort: 1 },
@@ -42,12 +42,30 @@ const items: SeedItem[] = [
   { id: 'm-lemon-soda', category_id: 'c-drinks', name: 'Fresh Lime Soda', name_np: null, description: 'Sweet, salted or mixed.', price: 120, is_veg: true, spice_level: 0, is_featured: false, tags: ['lemon', 'soda', 'nimbu'] },
 ];
 
+// Sample homepage flags. Change these from Admin → Menu once Supabase is connected.
+const bestsellers = ['m-chicken-thali', 'm-chicken-momo', 'm-jhol-momo', 'm-veg-thali', 'm-sekuwa'];
+const chefSpecials: Record<string, string> = {
+  'm-mutton-thali': 'Goat on the bone, cooked low for three hours with whole spices and a spoon of ghee at the end.',
+  'm-samay-baji': 'The Newari feast plate we grew up with at every jatra. Eat the bara while it is hot.',
+  'm-dhido-set': 'Buckwheat stirred by hand until it pulls away from the pot. Tear it, dip it in gundruk.',
+};
+
 export const seedMenuItems: MenuItem[] = items.map((item, i) => ({
   image_url: null,
   is_available: true,
   sort: i,
+  is_bestseller: bestsellers.includes(item.id),
+  is_chef_special: item.id in chefSpecials,
+  chef_note: chefSpecials[item.id] ?? null,
   ...item,
 }));
+
+// Sample offers. PLACEHOLDERS: replace from Admin → Offers.
+export const seedOffers: Offer[] = [
+  { id: 'o-lunch', title: 'Weekday lunch thali', title_np: 'दिउँसोको खाना', description: 'Veg dal bhat set with masala chiya, Sunday to Friday, 12 to 3.', badge: 'Lunch deal', price: 399, original_price: 510, image_url: null, starts_on: null, ends_on: null, is_active: true, sort: 1 },
+  { id: 'o-momo', title: 'Momo Tuesday', title_np: 'मःम मंगलबार', description: 'Any two plates of momo, steamed or jhol.', badge: '15% off', price: null, original_price: null, image_url: null, starts_on: null, ends_on: null, is_active: true, sort: 2 },
+  { id: 'o-family', title: 'Family khaja set', title_np: 'परिवार खाजा', description: 'Samay baji for four with sekuwa and a jug of lassi.', badge: 'Serves 4', price: 2200, original_price: 2560, image_url: null, starts_on: null, ends_on: null, is_active: true, sort: 3 },
+];
 
 export const seedGallery: GalleryImage[] = [];
 
