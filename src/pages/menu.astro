@@ -1,0 +1,16 @@
+---
+import Base from '@/layouts/Base.astro';
+import MenuExplorer from '@/components/menu/MenuExplorer';
+import { getMenu } from '@/lib/data';
+const { categories, items } = await getMenu(Astro.locals.supabase);
+---
+
+<Base title="Menu" description="Browse the DalBhat Restaurant menu: dal bhat sets, momo, sekuwa, Newari khaja and more. Order on WhatsApp.">
+  <section class="container-page pt-10">
+    <h1 class="text-4xl font-bold sm:text-5xl">Our Menu</h1>
+    <p class="mt-2 max-w-2xl text-ink/70">Add dishes to your cart, then send the order straight to us on WhatsApp. Tap ♡ to save your favourites. Press <kbd class="rounded border border-maroon/20 bg-white px-1.5 text-xs">/</kbd> to search.</p>
+    <div class="mt-4">
+      <MenuExplorer client:load categories={categories} items={items} />
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,109 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import { formatPrice } from '@/config/site';
+import { flash } from '@/lib/admin';
+import type { Category, MenuItem } from '@/lib/types';
+import { int, slugify, str } from '@/lib/validate';
+
+const db = Astro.locals.supabase!;
+const here = '/admin/menu';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('action');
+  let error: { message: string } | null = null;
+  let ok = 'Saved.';
+
+  if (action === 'quick') {
+    // Inline price + availability edit for one item.
+    const price = int(form.get('price'), -1);
+    if (price < 0 || price > 100000) return Astro.redirect(flash(here, 'err', 'Price must be between 0 and 100,000.'));
+    ({ error } = await db.from('menu_items').update({ price, is_available: form.get('is_available') === 'on' }).eq('id', str(form.get('id'), 64)));
+    ok = 'Item updated.';
+  } else if (action === 'add-category') {
+    const name = str(form.get('name'), 60);
+    if (!name) return Astro.redirect(flash(here, 'err', 'Category name is required.'));
+    const { count } = await db.from('categories').select('id', { count: 'exact', head: true });
+    ({ error } = await db.from('categories').insert({ name, slug: slugify(name), sort: (count ?? 0) + 1 }));
+    ok = `Category “${name}” added.`;
+  } else if (action === 'rename-category') {
+    const name = str(form.get('name'), 60);
+    if (!name) return Astro.redirect(flash(here, 'err', 'Category name is required.'));
+    ({ error } = await db.from('categories').update({ name, sort: int(form.get('sort'), 0) }).eq('id', str(form.get('id'), 64)));
+    ok = 'Category updated.';
+  } else if (action === 'delete-category') {
+    const id = str(form.get('id'), 64);
+    const { count } = await db.from('menu_items').select('id', { count: 'exact', head: true }).eq('category_id', id);
+    if (count) return Astro.redirect(flash(here, 'err', 'Move or delete the dishes in this category first.'));
+    ({ error } = await db.from('categories').delete().eq('id', id));
+    ok = 'Category deleted.';
+  }
+  return Astro.redirect(flash(here, error ? 'err' : 'ok', error ? error.message : ok));
+}
+
+const [cats, items] = await Promise.all([
+  db.from('categories').select('*').order('sort'),
+  db.from('menu_items').select('*').order('sort'),
+]);
+const categories = (cats.data ?? []) as Category[];
+const menu = (items.data ?? []) as MenuItem[];
+const uncategorised = menu.filter((m) => !categories.some((c) => c.id === m.category_id));
+---
+
+<Admin title="Menu & prices">
+  <a slot="actions" href="/admin/menu/new" class="btn-primary">+ Add dish</a>
+
+  <details class="card mb-6 p-5">
+    <summary class="cursor-pointer font-semibold">Categories ({categories.length})</summary>
+    <div class="mt-4 space-y-2">
+      {categories.map((c) => (
+        <div class="flex flex-wrap items-center gap-2">
+          <form method="post" class="flex flex-1 gap-2">
+            <input type="hidden" name="action" value="rename-category" />
+            <input type="hidden" name="id" value={c.id} />
+            <input class="input w-20" name="sort" type="number" value={c.sort} aria-label="Order" />
+            <input class="input flex-1" name="name" value={c.name} aria-label="Category name" required maxlength="60" />
+            <button class="btn-outline py-1.5">Save</button>
+          </form>
+          <form method="post" onsubmit="return confirm('Delete this category?')">
+            <input type="hidden" name="action" value="delete-category" />
+            <input type="hidden" name="id" value={c.id} />
+            <button class="text-sm text-chili hover:underline">Delete</button>
+          </form>
+        </div>
+      ))}
+      <form method="post" class="flex gap-2 border-t border-maroon/10 pt-3">
+        <input type="hidden" name="action" value="add-category" />
+        <input class="input flex-1" name="name" placeholder="New category name" required maxlength="60" />
+        <button class="btn-primary py-1.5">Add category</button>
+      </form>
+    </div>
+  </details>
+
+  {[...categories.map((c) => ({ title: c.name, items: menu.filter((m) => m.category_id === c.id) })), ...(uncategorised.length ? [{ title: 'Uncategorised', items: uncategorised }] : [])].map((group) => (
+    <section class="mb-8">
+      <h2 class="mb-3 text-xl font-bold">{group.title}</h2>
+      {group.items.length === 0 ? <p class="text-sm text-ink/50">No dishes yet.</p> : (
+        <div class="card divide-y divide-maroon/5">
+          {group.items.map((m) => (
+            <div class="flex flex-wrap items-center gap-3 p-3">
+              {m.image_url ? <img src={m.image_url} alt="" class="h-12 w-12 rounded-lg object-cover" /> : <div class="grid h-12 w-12 place-items-center rounded-lg bg-rice text-xl">🍛</div>}
+              <div class="min-w-40 flex-1">
+                <a href={`/admin/menu/${m.id}`} class="font-semibold hover:text-chili">{m.name}</a>
+                <p class="text-xs text-ink/50">{m.is_veg ? '🟢 Veg' : '🔴 Non-veg'}{m.is_featured && ' · ⭐ Popular'} · {formatPrice(m.price)}</p>
+              </div>
+              <form method="post" class="flex items-center gap-2">
+                <input type="hidden" name="action" value="quick" />
+                <input type="hidden" name="id" value={m.id} />
+                <label class="flex items-center gap-1 text-sm"><span class="text-ink/60">Rs.</span><input class="input w-24 py-1.5" name="price" type="number" min="0" max="100000" value={m.price} aria-label={`Price of ${m.name}`} /></label>
+                <label class="flex items-center gap-1 text-sm"><input type="checkbox" name="is_available" checked={m.is_available} /> Available</label>
+                <button class="btn-outline py-1.5">Save</button>
+              </form>
+              <a href={`/admin/menu/${m.id}`} class="text-sm text-chili hover:underline">Edit</a>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  ))}
+</Admin>

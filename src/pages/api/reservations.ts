@@ -1,0 +1,39 @@
+import type { APIRoute } from 'astro';
+import { int, isValidPhone, json, str } from '@/lib/validate';
+
+export const POST: APIRoute = async ({ request, locals }) => {
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: 'Invalid request.' }, 400);
+  }
+  const name = str(body.name, 80);
+  const phone = str(body.phone, 20);
+  const email = str(body.email, 120);
+  const date = str(body.date, 10);
+  const time = str(body.time, 5);
+  const guests = int(body.guests);
+  const notes = str(body.notes, 500);
+
+  if (name.length < 2) return json({ error: 'Please enter your name.' }, 400);
+  if (!isValidPhone(phone)) return json({ error: 'Please enter a valid phone number.' }, 400);
+  if (email && !/^\S+@\S+\.\S+$/.test(email)) return json({ error: 'Please enter a valid email.' }, 400);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return json({ error: 'Please choose a date.' }, 400);
+  if (!/^\d{2}:\d{2}$/.test(time)) return json({ error: 'Please choose a time.' }, 400);
+  if (guests < 1 || guests > 20) return json({ error: 'Guests must be between 1 and 20.' }, 400);
+
+  if (!locals.supabase) {
+    // No database yet: accept so the form can be tested locally.
+    console.info('reservation (not saved, Supabase not configured)', { name, date, time, guests });
+    return json({ ok: true });
+  }
+  const { error } = await locals.supabase.from('reservations').insert({
+    name, phone, email: email || null, date, time, guests, notes: notes || null,
+  });
+  if (error) {
+    console.error('reservation insert failed', error);
+    return json({ error: 'Could not save your booking. Please call us instead.' }, 500);
+  }
+  return json({ ok: true });
+};

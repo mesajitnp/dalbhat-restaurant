@@ -1,0 +1,42 @@
+{
+  "name": "dalbhat-restaurant",
+  "version": "1.0.0",
+  "description": "Website for DalBhat Restaurant",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "start": "node ./dist/server/entry.mjs",
+    "seed:sql": "node --experimental-strip-types scripts/generate-seed-sql.ts"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@astrojs/node": "^11.2.0",
+    "@astrojs/react": "^7.1.10",
+    "@nanostores/persistent": "^1.3.5",
+    "@nanostores/react": "^2.0.1",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.1",
+    "fuse.js": "^7.5.0",
+    "marked": "^18.4.2",
+    "nanostores": "^1.5.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^6.0.3"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  }
+}

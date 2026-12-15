@@ -1,0 +1,16 @@
+---
+import Base from '@/layouts/Base.astro';
+import MenuExplorer from '@/components/menu/MenuExplorer';
+import { getMenu } from '@/lib/data';
+const { categories, items } = await getMenu(Astro.locals.supabase);
+---
+
+<Base title="Your favourites">
+  <section class="container-page pt-10">
+    <h1 class="text-4xl font-bold">Your favourites</h1>
+    <p class="mt-2 text-ink/70">Dishes you've saved on this device.</p>
+    <div class="mt-4">
+      <MenuExplorer client:load categories={categories} items={items} favouritesOnly />
+    </div>
+  </section>
+</Base>

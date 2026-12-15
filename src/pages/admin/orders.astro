@@ -1,0 +1,90 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import { formatPrice } from '@/config/site';
+import { flash, STATUS_COLORS, STATUS_LABELS } from '@/lib/admin';
+import { ORDER_STATUSES, type Order, type OrderStatus } from '@/lib/types';
+import { str } from '@/lib/validate';
+import { whatsAppUrl } from '@/lib/whatsapp';
+
+const db = Astro.locals.supabase!;
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const id = str(form.get('id'), 64);
+  const status = str(form.get('status'), 32) as OrderStatus;
+  const back = str(form.get('back'), 200) || '/admin/orders';
+  if (!ORDER_STATUSES.includes(status)) return Astro.redirect(flash(back, 'err', 'Unknown status.'));
+  const { error } = await db.from('orders').update({ status }).eq('id', id);
+  return Astro.redirect(flash(back, error ? 'err' : 'ok', error ? error.message : `Order marked ${STATUS_LABELS[status]}.`));
+}
+
+const filter = Astro.url.searchParams.get('status') ?? 'active';
+const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 40);
+let query = db.from('orders').select('*').order('created_at', { ascending: false }).limit(100);
+if (filter === 'active') query = query.not('status', 'in', '(completed,cancelled)');
+else if (ORDER_STATUSES.includes(filter as OrderStatus)) query = query.eq('status', filter);
+if (q) {
+  const safe = q.replace(/[%,()]/g, '');
+  query = query.or(`ref.ilike.%${safe}%,phone.ilike.%${safe}%,customer_name.ilike.%${safe}%`);
+}
+const { data, error } = await query;
+const orders = (data ?? []) as Order[];
+const back = Astro.url.pathname + Astro.url.search.replace(/([?&])(ok|err)=[^&]*/g, '$1').replace(/[?&]+$/, '');
+const tabs = [['active', 'Active'], ['new', 'New'], ['preparing', 'Preparing'], ['completed', 'Completed'], ['cancelled', 'Cancelled'], ['all', 'All']];
+const time = (d: string) => new Date(d).toLocaleString('en-GB', { timeZone: 'Asia/Kathmandu', dateStyle: 'medium', timeStyle: 'short' });
+---
+
+<Admin title="Orders">
+  <div class="mb-4 flex flex-wrap items-center gap-2">
+    {tabs.map(([v, l]) => (
+      <a href={`/admin/orders?status=${v}`} class:list={['rounded-full border px-3 py-1 text-sm', filter === v ? 'border-chili bg-chili text-white' : 'border-maroon/20 bg-white']}>{l}</a>
+    ))}
+    <form class="ml-auto flex gap-2">
+      <input type="hidden" name="status" value={filter} />
+      <input class="input w-56" name="q" value={q} placeholder="Search ref, phone, name" />
+    </form>
+  </div>
+  {error && <p class="text-chili">{error.message}</p>}
+  {orders.length === 0 ? <div class="card p-10 text-center text-ink/60">No orders here.</div> : (
+    <div class="grid gap-4 lg:grid-cols-2">
+      {orders.map((o) => (
+        <article class="card p-5">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p class="font-mono text-sm text-ink/60">{o.ref}</p>
+              <h2 class="text-lg font-bold">{o.customer_name}</h2>
+              <p class="text-sm"><a class="text-chili hover:underline" href={`tel:${o.phone}`}>{o.phone}</a> · <a class="text-leaf hover:underline" target="_blank" rel="noopener" href={whatsAppUrl(`Namaste ${o.customer_name}, about your order ${o.ref}…`, o.phone.replace(/\D/g, '').length === 10 ? '977' + o.phone.replace(/\D/g, '') : o.phone)}>WhatsApp</a></p>
+            </div>
+            <span class:list={['rounded-full px-2.5 py-1 text-xs font-semibold', STATUS_COLORS[o.status]]}>{STATUS_LABELS[o.status]}</span>
+          </div>
+          <p class="mt-2 text-sm text-ink/70">
+            <strong>{o.order_type === 'delivery' ? 'Delivery' : 'Pickup'}</strong>{o.address && ` · ${o.address}`}
+          </p>
+          <ul class="mt-3 space-y-1 border-y border-maroon/10 py-3 text-sm">
+            {o.items.map((l) => <li class="flex justify-between"><span>{l.qty} × {l.name}</span><span>{formatPrice(l.qty * l.price)}</span></li>)}
+          </ul>
+          <p class="mt-2 flex justify-between font-bold"><span>Total</span><span>{formatPrice(o.subtotal)}</span></p>
+          {o.notes && <p class="mt-2 rounded-lg bg-turmeric/10 p-2 text-sm">📝 {o.notes}</p>}
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-ink/50">{time(o.created_at)}</p>
+            <form method="post" class="flex gap-2">
+              <input type="hidden" name="id" value={o.id} />
+              <input type="hidden" name="back" value={back} />
+              <select name="status" class="input w-auto py-1.5" aria-label="Order status">
+                {ORDER_STATUSES.map((s) => <option value={s} selected={s === o.status}>{STATUS_LABELS[s]}</option>)}
+              </select>
+              <button class="btn-primary px-4 py-1.5">Update</button>
+            </form>
+          </div>
+        </article>
+      ))}
+    </div>
+  )}
+  <script>
+    // Refresh the list every minute so new orders show up, unless the admin is typing.
+    setInterval(() => {
+      const el = document.activeElement;
+      if (!el || !['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName)) location.reload();
+    }, 60_000);
+  </script>
+</Admin>

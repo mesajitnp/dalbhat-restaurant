@@ -1,0 +1,28 @@
+---
+import Base from '@/layouts/Base.astro';
+import { site } from '@/config/site';
+---
+
+<Base title="About us" description={`The story behind ${site.name}.`}>
+  <section class="container-page max-w-3xl py-14">
+    <h1 class="text-4xl font-bold sm:text-5xl">Our story</h1>
+    <!-- PLACEHOLDER copy: replace with the real story. -->
+    <div class="prose-blog mt-6 text-lg text-ink/80">
+      <p>{site.name} started with a simple idea: serve the kind of dal bhat you'd eat at home in Nepal, with the same care and the same generous refills.</p>
+      <p>Our kitchen cooks everything fresh each day. The dal simmers slowly, the greens come from local farms, and our achar recipes have been passed down through the family.</p>
+      <p>Whether you're stopping by for a quick plate of momo or celebrating with the whole family, we'd love to cook for you.</p>
+    </div>
+    <div class="mt-10 grid gap-4 sm:grid-cols-3">
+      {[
+        { n: 'Fresh', t: 'Ingredients bought daily' },
+        { n: 'Local', t: 'Farm vegetables & spices' },
+        { n: 'Family', t: 'Recipes from home' },
+      ].map((s) => (
+        <div class="card p-5 text-center">
+          <p class="font-display text-2xl font-bold text-chili">{s.n}</p>
+          <p class="text-sm text-ink/70">{s.t}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+</Base>

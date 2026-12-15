@@ -1,0 +1,94 @@
+---
+import Base from '@/layouts/Base.astro';
+import DishCard from '@/components/menu/DishCard';
+import { site } from '@/config/site';
+import { getMenu, getPosts } from '@/lib/data';
+
+const db = Astro.locals.supabase;
+const [{ items }, posts] = await Promise.all([getMenu(db), getPosts(db, 3)]);
+const featured = items.filter((i) => i.is_featured && i.is_available).slice(0, 6);
+---
+
+<Base>
+  <section class="relative overflow-hidden bg-maroon text-rice">
+    <div class="absolute inset-0 opacity-20" style="background: radial-gradient(circle at 20% 20%, #e3a008 0, transparent 40%), radial-gradient(circle at 80% 70%, #b91c1c 0, transparent 45%);"></div>
+    <div class="container-page relative grid items-center gap-10 py-20 md:grid-cols-2 md:py-28">
+      <div>
+        <p class="text-sm font-semibold tracking-widest text-turmeric uppercase">Namaste! नमस्ते</p>
+        <h1 class="mt-3 text-5xl leading-tight font-bold text-rice sm:text-6xl">Dal bhat power,<br />24 hour.</h1>
+        <p class="mt-5 max-w-md text-lg text-rice/80">Home-style Nepali food cooked fresh every day: thakali sets, juicy momo and Newari khaja.</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="/menu" class="btn bg-turmeric text-maroon hover:bg-turmeric-dark">Order on WhatsApp</a>
+          <a href="/reservations" class="btn border border-rice/40 text-rice hover:bg-rice/10">Book a table</a>
+        </div>
+      </div>
+      <div class="relative mx-auto aspect-square w-full max-w-sm">
+        <div class="absolute inset-0 rounded-full bg-rice shadow-2xl"></div>
+        <div class="absolute inset-[12%] grid place-items-center rounded-full bg-rice-dark text-[8rem]" aria-hidden="true">🍛</div>
+        <p class="sr-only">Photo of a dal bhat plate coming soon</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="container-page grid gap-6 py-14 sm:grid-cols-3">
+    {[
+      { icon: '🥘', title: 'Cooked fresh daily', text: 'Slow-simmered dal and seasonal tarkari, made in small batches.' },
+      { icon: '💬', title: 'Order on WhatsApp', text: 'Build your cart online and send it to us in one tap.' },
+      { icon: '🍽️', title: 'Unlimited refills', text: 'Rice and dal refills on every dal bhat set, the Nepali way.' },
+    ].map((f) => (
+      <div class="card p-6">
+        <div class="text-3xl" aria-hidden="true">{f.icon}</div>
+        <h2 class="mt-3 text-xl font-bold">{f.title}</h2>
+        <p class="mt-1 text-sm text-ink/70">{f.text}</p>
+      </div>
+    ))}
+  </section>
+
+  {featured.length > 0 && (
+    <section class="container-page py-6">
+      <div class="flex items-end justify-between gap-4">
+        <div>
+          <h2 class="text-3xl font-bold">Popular dishes</h2>
+          <p class="mt-1 text-ink/70">Our guests' favourites.</p>
+        </div>
+        <a href="/menu" class="text-sm font-semibold text-chili hover:underline">Full menu →</a>
+      </div>
+      <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {featured.map((item) => <DishCard client:visible item={item} />)}
+      </div>
+    </section>
+  )}
+
+  <section class="container-page py-14">
+    <div class="card grid gap-6 bg-rice-dark p-8 md:grid-cols-2 md:p-12">
+      <div>
+        <h2 class="text-3xl font-bold">Celebrating with family?</h2>
+        <p class="mt-2 text-ink/70">Reserve a table for birthdays, office lunches or festival gatherings. We'll confirm by phone.</p>
+      </div>
+      <div class="flex items-center md:justify-end">
+        <a href="/reservations" class="btn-primary">Reserve a table</a>
+      </div>
+    </div>
+  </section>
+
+  {posts.length > 0 && (
+    <section class="container-page pb-6">
+      <h2 class="text-3xl font-bold">From our kitchen</h2>
+      <div class="mt-6 grid gap-6 md:grid-cols-3">
+        {posts.map((p) => (
+          <a href={`/blog/${p.slug}`} class="card group overflow-hidden">
+            {p.cover_url ? <img src={p.cover_url} alt="" class="aspect-video w-full object-cover" loading="lazy" /> : <div class="grid aspect-video place-items-center bg-rice-dark text-4xl" aria-hidden="true">📖</div>}
+            <div class="p-5">
+              <h3 class="text-lg font-bold group-hover:text-chili">{p.title}</h3>
+              {p.excerpt && <p class="mt-1 text-sm text-ink/70">{p.excerpt}</p>}
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section class="container-page py-10 text-center">
+    <p class="text-ink/70">{site.address} · <a class="text-chili hover:underline" href={`tel:${site.phone.replace(/\s|-/g, '')}`}>{site.phone}</a></p>
+  </section>
+</Base>

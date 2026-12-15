@@ -1,0 +1,22 @@
+---
+import Base from '@/layouts/Base.astro';
+import { getPost } from '@/lib/data';
+import { renderMarkdown } from '@/lib/markdown';
+
+const post = await getPost(Astro.locals.supabase, Astro.params.slug ?? '');
+if (!post) return Astro.rewrite('/404');
+const html = renderMarkdown(post.content);
+const date = post.published_at
+  ? new Date(post.published_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  : '';
+---
+
+<Base title={post.title} description={post.excerpt ?? undefined} image={post.cover_url}>
+  <article class="container-page max-w-3xl py-14">
+    <a href="/blog" class="text-sm text-chili hover:underline">← All posts</a>
+    <h1 class="mt-4 text-4xl font-bold sm:text-5xl">{post.title}</h1>
+    {date && <p class="mt-2 text-sm text-ink/50">{date}</p>}
+    {post.cover_url && <img src={post.cover_url} alt="" class="mt-8 w-full rounded-2xl" />}
+    <div class="prose-blog mt-8 text-lg text-ink/85" set:html={html} />
+  </article>
+</Base>

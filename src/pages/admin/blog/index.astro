@@ -1,0 +1,24 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import type { Post } from '@/lib/types';
+const { data } = await Astro.locals.supabase!.from('posts').select('*').order('created_at', { ascending: false });
+const posts = (data ?? []) as Post[];
+---
+
+<Admin title="Blog">
+  <a slot="actions" href="/admin/blog/new" class="btn-primary">+ New post</a>
+  {posts.length === 0 ? <div class="card p-10 text-center text-ink/60">No posts yet.</div> : (
+    <div class="card divide-y divide-maroon/5">
+      {posts.map((p) => (
+        <a href={`/admin/blog/${p.id}`} class="flex items-center gap-4 p-4 hover:bg-rice">
+          {p.cover_url ? <img src={p.cover_url} alt="" class="h-14 w-20 rounded-lg object-cover" /> : <div class="grid h-14 w-20 place-items-center rounded-lg bg-rice text-xl">📖</div>}
+          <div class="flex-1">
+            <p class="font-semibold">{p.title}</p>
+            <p class="text-xs text-ink/50">/blog/{p.slug}</p>
+          </div>
+          <span class:list={['rounded-full px-2.5 py-0.5 text-xs font-semibold', p.published ? 'bg-leaf/15 text-leaf' : 'bg-ink/10 text-ink/60']}>{p.published ? 'Published' : 'Draft'}</span>
+        </a>
+      ))}
+    </div>
+  )}
+</Admin>

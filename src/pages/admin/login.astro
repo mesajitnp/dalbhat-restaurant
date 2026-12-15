@@ -1,0 +1,48 @@
+---
+import '@/styles/global.css';
+import { site } from '@/config/site';
+import { str } from '@/lib/validate';
+
+const db = Astro.locals.supabase;
+if (!db) return Astro.redirect('/admin/setup');
+
+const rawNext = Astro.url.searchParams.get('next') ?? '/admin';
+const next = rawNext.startsWith('/admin') && !rawNext.startsWith('//') ? rawNext : '/admin';
+let error = Astro.url.searchParams.get('error') === 'not-admin' ? 'This account does not have admin access.' : '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const { error: authError } = await db.auth.signInWithPassword({
+    email: str(form.get('email'), 200),
+    password: String(form.get('password') ?? ''),
+  });
+  if (!authError) return Astro.redirect(next);
+  error = 'Wrong email or password.';
+} else {
+  const { data } = await db.auth.getUser();
+  if (data.user) return Astro.redirect(next);
+}
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Admin login · {site.name}</title>
+  </head>
+  <body class="grid min-h-screen place-items-center bg-maroon p-4">
+    <form method="post" class="card w-full max-w-sm space-y-4 p-8">
+      <div class="text-center">
+        <img src="/favicon.svg" alt="" class="mx-auto h-12 w-12" />
+        <h1 class="mt-3 text-2xl font-bold">{site.name} admin</h1>
+      </div>
+      {error && <p class="rounded-lg bg-chili/10 p-3 text-sm text-chili" role="alert">{error}</p>}
+      <label class="block"><span class="label">Email</span><input class="input" name="email" type="email" autocomplete="username" required /></label>
+      <label class="block"><span class="label">Password</span><input class="input" name="password" type="password" autocomplete="current-password" required /></label>
+      <button class="btn-primary w-full">Log in</button>
+    </form>
+  </body>
+</html>

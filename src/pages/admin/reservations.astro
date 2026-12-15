@@ -1,0 +1,61 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import { flash, STATUS_COLORS, STATUS_LABELS } from '@/lib/admin';
+import type { Reservation } from '@/lib/types';
+import { str } from '@/lib/validate';
+
+const db = Astro.locals.supabase!;
+const STATUSES = ['pending', 'confirmed', 'cancelled'] as const;
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const status = str(form.get('status'), 20);
+  if (!STATUSES.includes(status as (typeof STATUSES)[number])) return Astro.redirect(flash('/admin/reservations', 'err', 'Unknown status.'));
+  const { error } = await db.from('reservations').update({ status }).eq('id', str(form.get('id'), 64));
+  return Astro.redirect(flash('/admin/reservations', error ? 'err' : 'ok', error ? error.message : 'Reservation updated.'));
+}
+
+const filter = Astro.url.searchParams.get('status') ?? 'upcoming';
+const todayKtm = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' });
+let query = db.from('reservations').select('*').order('date').order('time').limit(200);
+if (filter === 'upcoming') query = query.gte('date', todayKtm).neq('status', 'cancelled');
+else if (STATUSES.includes(filter as (typeof STATUSES)[number])) query = query.eq('status', filter);
+const { data } = await query;
+const rows = (data ?? []) as Reservation[];
+---
+
+<Admin title="Reservations">
+  <div class="mb-4 flex gap-2">
+    {[['upcoming', 'Upcoming'], ['pending', 'Pending'], ['confirmed', 'Confirmed'], ['cancelled', 'Cancelled'], ['all', 'All']].map(([v, l]) => (
+      <a href={`/admin/reservations?status=${v}`} class:list={['rounded-full border px-3 py-1 text-sm', filter === v ? 'border-chili bg-chili text-white' : 'border-maroon/20 bg-white']}>{l}</a>
+    ))}
+  </div>
+  {rows.length === 0 ? <div class="card p-10 text-center text-ink/60">No reservations.</div> : (
+    <div class="card overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-rice text-left text-ink/60"><tr><th class="p-3">Date</th><th class="p-3">Time</th><th class="p-3">Name</th><th class="p-3">Guests</th><th class="p-3">Contact</th><th class="p-3">Notes</th><th class="p-3">Status</th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr class:list={['border-t border-maroon/5', r.date === todayKtm && 'bg-turmeric/5']}>
+              <td class="p-3 whitespace-nowrap">{r.date}{r.date === todayKtm && <span class="ml-1 text-xs font-bold text-turmeric-dark">Today</span>}</td>
+              <td class="p-3">{r.time.slice(0, 5)}</td>
+              <td class="p-3 font-medium">{r.name}</td>
+              <td class="p-3">{r.guests}</td>
+              <td class="p-3"><a class="text-chili hover:underline" href={`tel:${r.phone}`}>{r.phone}</a>{r.email && <div class="text-xs text-ink/60">{r.email}</div>}</td>
+              <td class="max-w-xs p-3 text-ink/70">{r.notes}</td>
+              <td class="p-3">
+                <form method="post" class="flex items-center gap-2">
+                  <input type="hidden" name="id" value={r.id} />
+                  <span class:list={['rounded-full px-2 py-0.5 text-xs font-semibold', STATUS_COLORS[r.status]]}>{STATUS_LABELS[r.status]}</span>
+                  <select name="status" class="input w-auto py-1" aria-label="Reservation status" onchange="this.form.submit()">
+                    {STATUSES.map((s) => <option value={s} selected={s === r.status}>{STATUS_LABELS[s]}</option>)}
+                  </select>
+                </form>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</Admin>

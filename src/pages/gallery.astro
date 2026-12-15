@@ -1,0 +1,44 @@
+---
+import Base from '@/layouts/Base.astro';
+import { getGallery } from '@/lib/data';
+const images = await getGallery(Astro.locals.supabase);
+---
+
+<Base title="Gallery" description="Photos of our food, our kitchen and our restaurant.">
+  <section class="container-page py-14">
+    <h1 class="text-4xl font-bold sm:text-5xl">Gallery</h1>
+    <p class="mt-2 text-ink/70">A look inside our kitchen and dining room.</p>
+    {images.length === 0 ? (
+      <div class="card mt-8 p-12 text-center text-ink/60">Photos are coming soon.</div>
+    ) : (
+      <div class="mt-8 columns-1 gap-4 sm:columns-2 lg:columns-3">
+        {images.map((img) => (
+          <figure class="mb-4 break-inside-avoid overflow-hidden rounded-2xl bg-white shadow-sm">
+            <a href={img.url} target="_blank" rel="noopener" data-lightbox>
+              <img src={img.url} alt={img.caption ?? 'DalBhat Restaurant'} loading="lazy" class="w-full transition hover:scale-[1.02]" />
+            </a>
+            {img.caption && <figcaption class="p-3 text-sm text-ink/70">{img.caption}</figcaption>}
+          </figure>
+        ))}
+      </div>
+    )}
+  </section>
+
+  <dialog id="lightbox" class="m-auto max-h-[90vh] max-w-[90vw] rounded-xl bg-transparent p-0 backdrop:bg-black/80">
+    <img id="lightbox-img" alt="" class="max-h-[90vh] max-w-[90vw] rounded-xl" />
+  </dialog>
+  <script>
+    const dlg = document.getElementById('lightbox') as HTMLDialogElement | null;
+    const img = document.getElementById('lightbox-img') as HTMLImageElement | null;
+    document.querySelectorAll<HTMLAnchorElement>('[data-lightbox]').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        if (!dlg || !img) return;
+        e.preventDefault();
+        img.src = a.href;
+        img.alt = a.querySelector('img')?.alt ?? '';
+        dlg.showModal();
+      });
+    });
+    dlg?.addEventListener('click', () => dlg.close());
+  </script>
+</Base>

@@ -1,0 +1,62 @@
+---
+import { nav, site } from '@/config/site';
+import CartButton from './menu/CartButton';
+const path = Astro.url.pathname;
+const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+---
+
+<header class="sticky top-0 z-40 border-b border-maroon/10 bg-rice/90 backdrop-blur">
+  <div class="container-page flex h-16 items-center justify-between gap-4">
+    <a href="/" class="flex items-center gap-2">
+      <img src="/favicon.svg" alt="" class="h-9 w-9" width="36" height="36" />
+      <span class="font-display text-xl font-bold text-maroon">{site.name}</span>
+    </a>
+
+    <nav class="hidden items-center gap-6 md:flex" aria-label="Main">
+      {nav.map((n) => (
+        <a
+          href={n.href}
+          class:list={[
+            'text-sm font-medium transition hover:text-chili',
+            isActive(n.href) ? 'text-chili' : 'text-ink/80',
+          ]}
+          aria-current={isActive(n.href) ? 'page' : undefined}
+        >
+          {n.label}
+        </a>
+      ))}
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <a href="/reservations" class="btn-outline hidden sm:inline-flex">Book a table</a>
+      <CartButton client:load />
+      <button
+        type="button"
+        id="menu-toggle"
+        class="rounded-full p-2 text-maroon md:hidden"
+        aria-label="Open menu"
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+      >
+        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+      </button>
+    </div>
+  </div>
+  <nav id="mobile-nav" class="hidden border-t border-maroon/10 bg-rice md:hidden" aria-label="Mobile">
+    <div class="container-page flex flex-col py-2">
+      {nav.map((n) => (
+        <a href={n.href} class:list={['py-2 font-medium', isActive(n.href) ? 'text-chili' : 'text-ink']}>{n.label}</a>
+      ))}
+      <a href="/reservations" class="py-2 font-medium text-ink">Book a table</a>
+    </div>
+  </nav>
+</header>
+
+<script>
+  const btn = document.getElementById('menu-toggle');
+  const menu = document.getElementById('mobile-nav');
+  btn?.addEventListener('click', () => {
+    const open = menu?.classList.toggle('hidden') === false;
+    btn.setAttribute('aria-expanded', String(open));
+  });
+</script>

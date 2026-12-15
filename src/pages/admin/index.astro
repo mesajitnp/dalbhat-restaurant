@@ -1,0 +1,63 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import { formatPrice } from '@/config/site';
+import { STATUS_COLORS, STATUS_LABELS } from '@/lib/admin';
+import type { Order } from '@/lib/types';
+
+const db = Astro.locals.supabase!;
+const startOfDay = new Date();
+startOfDay.setHours(0, 0, 0, 0);
+
+const [newOrders, todayOrders, pendingRes, menuCount, recent] = await Promise.all([
+  db.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'new'),
+  db.from('orders').select('subtotal,status').gte('created_at', startOfDay.toISOString()),
+  db.from('reservations').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+  db.from('menu_items').select('id', { count: 'exact', head: true }),
+  db.from('orders').select('*').order('created_at', { ascending: false }).limit(8),
+]);
+const today = (todayOrders.data ?? []).filter((o) => o.status !== 'cancelled');
+const revenue = today.reduce((s, o) => s + (o.subtotal ?? 0), 0);
+const orders = (recent.data ?? []) as Order[];
+
+const stats = [
+  { label: 'New orders', value: newOrders.count ?? 0, href: '/admin/orders?status=new' },
+  { label: "Today's orders", value: today.length, href: '/admin/orders' },
+  { label: "Today's value", value: formatPrice(revenue), href: '/admin/orders' },
+  { label: 'Pending reservations', value: pendingRes.count ?? 0, href: '/admin/reservations?status=pending' },
+  { label: 'Menu items', value: menuCount.count ?? 0, href: '/admin/menu' },
+];
+---
+
+<Admin title="Dashboard">
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    {stats.map((s) => (
+      <a href={s.href} class="card p-5 hover:border-chili">
+        <p class="text-sm text-ink/60">{s.label}</p>
+        <p class="mt-1 text-2xl font-bold text-maroon">{s.value}</p>
+      </a>
+    ))}
+  </div>
+
+  <section class="card mt-8 overflow-x-auto">
+    <div class="flex items-center justify-between p-5">
+      <h2 class="text-xl font-bold">Recent orders</h2>
+      <a href="/admin/orders" class="text-sm text-chili hover:underline">All orders →</a>
+    </div>
+    {orders.length === 0 ? <p class="px-5 pb-5 text-ink/60">No orders yet.</p> : (
+      <table class="w-full text-sm">
+        <thead class="bg-rice text-left text-ink/60"><tr><th class="p-3">Ref</th><th class="p-3">Customer</th><th class="p-3">Total</th><th class="p-3">Status</th><th class="p-3">Time</th></tr></thead>
+        <tbody>
+          {orders.map((o) => (
+            <tr class="border-t border-maroon/5">
+              <td class="p-3 font-mono">{o.ref}</td>
+              <td class="p-3">{o.customer_name}</td>
+              <td class="p-3">{formatPrice(o.subtotal)}</td>
+              <td class="p-3"><span class:list={['rounded-full px-2 py-0.5 text-xs font-semibold', STATUS_COLORS[o.status]]}>{STATUS_LABELS[o.status]}</span></td>
+              <td class="p-3 text-ink/60">{new Date(o.created_at).toLocaleString('en-GB', { timeZone: 'Asia/Kathmandu', dateStyle: 'short', timeStyle: 'short' })}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
+  </section>
+</Admin>

@@ -1,0 +1,85 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import { flash, removeImage, uploadImage } from '@/lib/admin';
+import type { GalleryImage } from '@/lib/types';
+import { int, str } from '@/lib/validate';
+
+const db = Astro.locals.supabase!;
+const here = '/admin/gallery';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('action');
+
+  if (action === 'upload') {
+    const files = form.getAll('images').filter((f): f is File => f instanceof File && f.size > 0).slice(0, 20);
+    if (!files.length) return Astro.redirect(flash(here, 'err', 'Choose at least one image.'));
+    const caption = str(form.get('caption'), 200) || null;
+    let added = 0;
+    const problems: string[] = [];
+    for (const file of files) {
+      try {
+        const { url, path } = await uploadImage(db, file, 'gallery');
+        const { error } = await db.from('gallery_images').insert({ url, path, caption, sort: 0 });
+        if (error) {
+          await removeImage(db, path);
+          throw error;
+        }
+        added++;
+      } catch (e) {
+        problems.push(`${file.name}: ${(e as Error).message}`);
+      }
+    }
+    if (problems.length) return Astro.redirect(flash(here, 'err', `Added ${added}. Failed: ${problems.join('; ')}`));
+    return Astro.redirect(flash(here, 'ok', `Added ${added} photo${added === 1 ? '' : 's'}.`));
+  }
+
+  const id = str(form.get('id'), 64);
+  if (action === 'update') {
+    const { error } = await db.from('gallery_images').update({ caption: str(form.get('caption'), 200) || null, sort: int(form.get('sort')) }).eq('id', id);
+    return Astro.redirect(flash(here, error ? 'err' : 'ok', error?.message ?? 'Photo updated.'));
+  }
+  if (action === 'delete') {
+    const { data } = await db.from('gallery_images').select('path').eq('id', id).maybeSingle();
+    const { error } = await db.from('gallery_images').delete().eq('id', id);
+    if (!error) await removeImage(db, data?.path);
+    return Astro.redirect(flash(here, error ? 'err' : 'ok', error?.message ?? 'Photo deleted.'));
+  }
+}
+
+const { data } = await db.from('gallery_images').select('*').order('sort').order('created_at', { ascending: false });
+const images = (data ?? []) as GalleryImage[];
+---
+
+<Admin title="Gallery">
+  <form method="post" enctype="multipart/form-data" class="card mb-8 grid gap-4 p-6 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+    <input type="hidden" name="action" value="upload" />
+    <label class="block"><span class="label">Photos (up to 20, 5 MB each)</span><input type="file" name="images" multiple required accept="image/jpeg,image/png,image/webp,image/avif" class="text-sm" /></label>
+    <label class="block"><span class="label">Caption (optional)</span><input class="input" name="caption" maxlength="200" /></label>
+    <button class="btn-primary">Upload</button>
+  </form>
+
+  {images.length === 0 ? <div class="card p-10 text-center text-ink/60">No photos yet. Upload some above.</div> : (
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {images.map((img) => (
+        <div class="card overflow-hidden">
+          <img src={img.url} alt={img.caption ?? ''} class="aspect-square w-full object-cover" loading="lazy" />
+          <form method="post" class="space-y-2 p-3">
+            <input type="hidden" name="action" value="update" />
+            <input type="hidden" name="id" value={img.id} />
+            <input class="input" name="caption" value={img.caption ?? ''} placeholder="Caption" maxlength="200" />
+            <div class="flex gap-2">
+              <input class="input w-20" name="sort" type="number" value={img.sort} aria-label="Order" title="Lower numbers show first" />
+              <button class="btn-outline flex-1 py-1.5">Save</button>
+            </div>
+          </form>
+          <form method="post" class="px-3 pb-3" onsubmit="return confirm('Delete this photo?')">
+            <input type="hidden" name="action" value="delete" />
+            <input type="hidden" name="id" value={img.id} />
+            <button class="text-sm text-chili hover:underline">Delete</button>
+          </form>
+        </div>
+      ))}
+    </div>
+  )}
+</Admin>

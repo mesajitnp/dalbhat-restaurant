@@ -1,0 +1,101 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import { fileFrom, flash, pathFromUrl, removeImage, uploadImage } from '@/lib/admin';
+import type { Post } from '@/lib/types';
+import { slugify, str } from '@/lib/validate';
+
+const db = Astro.locals.supabase!;
+const id = Astro.params.id!;
+const isNew = id === 'new';
+
+let post: Partial<Post> = { published: false, content: '' };
+if (!isNew) {
+  const { data } = await db.from('posts').select('*').eq('id', id).maybeSingle();
+  if (!data) return Astro.redirect(flash('/admin/blog', 'err', 'Post not found.'));
+  post = data as Post;
+}
+
+let error = '';
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const originalCover = post.cover_url ?? null;
+
+  if (form.get('action') === 'delete' && !isNew) {
+    const { error: e } = await db.from('posts').delete().eq('id', id);
+    if (!e) {
+      await removeImage(db, pathFromUrl(originalCover));
+      return Astro.redirect(flash('/admin/blog', 'ok', 'Post deleted.'));
+    }
+    error = e.message;
+  } else {
+    const title = str(form.get('title'), 150);
+    const published = form.get('published') === 'on';
+    const values = {
+      title,
+      slug: slugify(str(form.get('slug'), 80) || title),
+      excerpt: str(form.get('excerpt'), 300) || null,
+      content: str(form.get('content'), 50000),
+      published,
+      published_at: published ? post.published_at ?? new Date().toISOString() : null,
+      cover_url: originalCover,
+    };
+    post = { ...post, ...values };
+    if (!title) error = 'Title is required.';
+    else if (!values.slug) error = 'Please give the post a URL slug using English letters.';
+
+    if (!error) {
+      try {
+        const file = fileFrom(form, 'cover');
+        if (file) values.cover_url = (await uploadImage(db, file, 'blog')).url;
+        else if (form.get('remove_cover') === 'on') values.cover_url = null;
+      } catch (e) {
+        error = (e as Error).message;
+      }
+    }
+    if (!error) {
+      const res = isNew ? await db.from('posts').insert(values) : await db.from('posts').update(values).eq('id', id);
+      if (res.error) {
+        error = res.error.code === '23505' ? 'Another post already uses this URL slug.' : res.error.message;
+        if (values.cover_url !== originalCover) await removeImage(db, pathFromUrl(values.cover_url));
+      } else {
+        if (values.cover_url !== originalCover) await removeImage(db, pathFromUrl(originalCover));
+        return Astro.redirect(flash('/admin/blog', 'ok', `“${title}” saved.`));
+      }
+    }
+  }
+}
+---
+
+<Admin title={isNew ? 'New post' : 'Edit post'}>
+  <div slot="actions" class="flex gap-4 text-sm">
+    {!isNew && post.published && <a href={`/blog/${post.slug}`} target="_blank" class="text-chili hover:underline">View ↗</a>}
+    <a href="/admin/blog" class="text-chili hover:underline">← All posts</a>
+  </div>
+  {error && <p class="mb-4 rounded-lg bg-chili/10 p-3 text-sm text-chili" role="alert">{error}</p>}
+  <form method="post" enctype="multipart/form-data" class="card grid max-w-4xl gap-4 p-6">
+    <label class="block"><span class="label">Title</span><input class="input text-lg" name="title" value={post.title} required maxlength="150" /></label>
+    <label class="block"><span class="label">URL slug</span><input class="input" name="slug" value={post.slug} placeholder="leave blank to use the title" maxlength="80" /></label>
+    <label class="block"><span class="label">Short summary</span><textarea class="input" name="excerpt" rows="2" maxlength="300">{post.excerpt ?? ''}</textarea></label>
+    <label class="block"><span class="label">Content</span><textarea class="input font-mono" name="content" rows="18">{post.content}</textarea>
+      <span class="mt-1 block text-xs text-ink/50">Markdown: blank line = new paragraph, ## Heading, **bold**, *italic*, - list item, [link text](https://…)</span>
+    </label>
+    <div>
+      <span class="label">Cover image</span>
+      {post.cover_url && (
+        <div class="mb-2 flex items-center gap-3">
+          <img src={post.cover_url} alt="" class="h-20 w-32 rounded-lg object-cover" />
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="remove_cover" /> Remove</label>
+        </div>
+      )}
+      <input type="file" name="cover" accept="image/jpeg,image/png,image/webp,image/avif" class="text-sm" />
+    </div>
+    <label class="flex items-center gap-2"><input type="checkbox" name="published" checked={post.published} /> Published (visible on the website)</label>
+    <div><button class="btn-primary">{isNew ? 'Create post' : 'Save changes'}</button></div>
+  </form>
+  {!isNew && (
+    <form method="post" class="mt-4" onsubmit="return confirm('Delete this post permanently?')">
+      <input type="hidden" name="action" value="delete" />
+      <button class="text-sm text-chili hover:underline">Delete this post</button>
+    </form>
+  )}
+</Admin>
