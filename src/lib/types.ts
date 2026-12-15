@@ -17,7 +17,27 @@ export interface MenuItem {
   image_url: string | null;
   is_available: boolean;
   is_featured: boolean;
+  /** Shown in the homepage "Best sellers" list. Optional until migration 0003 is run. */
+  is_bestseller?: boolean;
+  /** Shown in the homepage "Chef's specials" section. */
+  is_chef_special?: boolean;
+  chef_note?: string | null;
   tags: string[];
+  sort: number;
+}
+
+export interface Offer {
+  id: string;
+  title: string;
+  title_np: string | null;
+  description: string | null;
+  badge: string | null;
+  price: number | null;
+  original_price: number | null;
+  image_url: string | null;
+  starts_on: string | null; // yyyy-mm-dd
+  ends_on: string | null;
+  is_active: boolean;
   sort: number;
 }
 

@@ -1,0 +1,113 @@
+---
+// Chicken sekuwa on a stitched sal-leaf plate (tapari) with chiura, onion, chilli and lime.
+import { r1, seeded } from '@/lib/rand';
+
+interface Props {
+  id?: string;
+  class?: string;
+}
+const { id = 'tapari', class: className = '' } = Astro.props;
+const rand = seeded(19);
+const C = 200;
+const leafColors = ['#6f7a3a', '#7f8743', '#5f6c31', '#8a8a4a', '#6a7436'];
+
+// Ring of overlapping leaves plus a few across the middle.
+const leaves = [
+  ...Array.from({ length: 11 }, (_, i) => {
+    const a = (i / 11) * 360;
+    const rad = (a * Math.PI) / 180;
+    return { x: r1(C + Math.cos(rad) * 112), y: r1(C + Math.sin(rad) * 112), rot: a + 90 + (rand() - 0.5) * 20, len: 92, w: 48, c: leafColors[i % 5] };
+  }),
+  ...Array.from({ length: 5 }, (_, i) => ({ x: r1(C - 50 + i * 25 + (rand() - 0.5) * 20), y: r1(C + (rand() - 0.5) * 60), rot: rand() * 180, len: 90, w: 50, c: leafColors[(i + 2) % 5] })),
+];
+const leafPath = (len: number, w: number) => `M0 ${-len} C ${w} ${-len * 0.4} ${w} ${len * 0.4} 0 ${len} C ${-w} ${len * 0.4} ${-w} ${-len * 0.4} 0 ${-len} Z`;
+
+const flakes = Array.from({ length: 360 }, () => {
+  const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * 70;
+  return { x: r1(142 + Math.cos(a) * d * 1.1), y: r1(250 + Math.sin(a) * d * 0.9), rot: Math.round(rand() * 180), s: rand() };
+});
+
+// Three skewers, laid diagonally.
+const skewers = [0, 1, 2].map((i) => ({ y: 150 + i * 46, x0: 70 + i * 8 }));
+const chunks = skewers.map((s, si) =>
+  Array.from({ length: 5 }, (_, i) => ({
+    x: s.x0 + 50 + i * 42 + (rand() - 0.5) * 6,
+    y: s.y + (rand() - 0.5) * 5,
+    rot: (rand() - 0.5) * 30,
+    w: 34 + rand() * 6,
+    h: 28 + rand() * 6,
+    char: Array.from({ length: 3 }, () => ({ dx: (rand() - 0.5) * 22, dy: (rand() - 0.5) * 14, l: 6 + rand() * 8 })),
+    k: si * 5 + i,
+  })),
+);
+const timur = Array.from({ length: 30 }, () => ({ x: r1(80 + rand() * 260), y: r1(120 + rand() * 200), s: rand() }));
+---
+
+<svg viewBox="0 0 400 400" class={className} role="img" aria-label="Charcoal-grilled chicken sekuwa on a sal-leaf plate with beaten rice, onion, green chilli and lime.">
+  <defs>
+    <linearGradient id={`${id}-meat`} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b8542a" />
+      <stop offset="0.55" stop-color="#8e3516" />
+      <stop offset="1" stop-color="#5b1f0c" />
+    </linearGradient>
+    <filter id={`${id}-blur`} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7" /></filter>
+    <filter id={`${id}-soft`} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.5" /></filter>
+  </defs>
+
+  <ellipse cx="206" cy="212" rx="180" ry="176" fill="#000" opacity="0.35" filter={`url(#${id}-blur)`} />
+  {leaves.map((l) => (
+    <g transform={`translate(${l.x} ${l.y}) rotate(${r1(l.rot)})`}>
+      <path d={leafPath(l.len, l.w)} fill={l.c} stroke="#3f4a1f" stroke-width="1" />
+      <path d={`M0 ${-l.len + 6} L0 ${l.len - 6}`} stroke="#c8c48a" stroke-width="1.2" opacity="0.6" />
+      {[-0.5, -0.15, 0.2, 0.55].map((t) => (
+        <>
+          <path d={`M0 ${r1(t * l.len)} L${r1(l.w * 0.6)} ${r1(t * l.len - 18)}`} stroke="#c8c48a" stroke-width="0.7" opacity="0.45" />
+          <path d={`M0 ${r1(t * l.len)} L${r1(-l.w * 0.6)} ${r1(t * l.len - 18)}`} stroke="#c8c48a" stroke-width="0.7" opacity="0.45" />
+        </>
+      ))}
+    </g>
+  ))}
+
+  <!-- chiura -->
+  {flakes.map((f) => (
+    <ellipse cx={f.x} cy={f.y} rx={r1(3.2 + f.s * 2)} ry={r1(1.8 + f.s)} transform={`rotate(${f.rot} ${f.x} ${f.y})`} fill={f.s > 0.5 ? '#efe3c4' : '#dcc89c'} stroke="#b59d6a" stroke-width="0.35" />
+  ))}
+
+  <!-- onion rings and lime -->
+  {[[300, 290, 22], [318, 262, 17], [276, 318, 14]].map(([x, y, r]) => (
+    <g>
+      <circle cx={x} cy={y} r={r} fill="none" stroke="#c77ba0" stroke-width="3" opacity="0.9" />
+      <circle cx={x} cy={y} r={r - 6} fill="none" stroke="#e6b6cb" stroke-width="2" />
+    </g>
+  ))}
+  <g transform="translate(250 102) rotate(18)">
+    <path d="M-20 0 A20 20 0 0 1 20 0 Z" fill="#6f9a2c" />
+    <path d="M-16 0 A16 16 0 0 1 16 0 Z" fill="#c8de6a" />
+    <path d="M0 0 L0 -14 M0 0 L-10 -10 M0 0 L10 -10" stroke="#eef6b8" stroke-width="1" />
+  </g>
+
+  <!-- skewers -->
+  <g transform="rotate(-14 200 200)">
+    {skewers.map((s, si) => (
+      <g>
+        <line x1={s.x0} y1={s.y} x2={s.x0 + 290} y2={s.y} stroke="#d6b479" stroke-width="5" stroke-linecap="round" />
+        <line x1={s.x0} y1={s.y - 1.5} x2={s.x0 + 290} y2={s.y - 1.5} stroke="#efd9a6" stroke-width="1.2" stroke-linecap="round" />
+        {chunks[si].map((c) => (
+          <g transform={`translate(${r1(c.x)} ${r1(c.y)}) rotate(${r1(c.rot)})`}>
+            <rect x={r1(-c.w / 2 + 2)} y={r1(-c.h / 2 + 4)} width={r1(c.w)} height={r1(c.h)} rx="9" fill="#000" opacity="0.35" filter={`url(#${id}-soft)`} />
+            <rect x={r1(-c.w / 2)} y={r1(-c.h / 2)} width={r1(c.w)} height={r1(c.h)} rx="9" fill={`url(#${id}-meat)`} />
+            {c.char.map((m) => <path d={`M${r1(m.dx)} ${r1(m.dy)} l${r1(m.l)} -3`} stroke="#2a0d05" stroke-width="2.2" stroke-linecap="round" opacity="0.75" />)}
+            <ellipse cx={r1(-c.w / 5)} cy={r1(-c.h / 4)} rx="7" ry="3" fill="#ffcf9c" opacity="0.35" />
+          </g>
+        ))}
+      </g>
+    ))}
+  </g>
+
+  <!-- green chilli and timur -->
+  <g transform="translate(96 312) rotate(-40)">
+    <path d="M0 0 C 16 -7 42 -5 60 4 C 42 2 16 4 0 0 Z" fill="#3f7a2a" stroke="#2b5a1c" stroke-width="0.8" />
+    <path d="M0 0 q-6 -2 -9 -9" fill="none" stroke="#5d7a2e" stroke-width="2.5" stroke-linecap="round" />
+  </g>
+  {timur.map((t) => <circle cx={t.x} cy={t.y} r={r1(1.4 + t.s * 1.2)} fill="#6b2a17" opacity={r1(0.5 + t.s * 0.4)} />)}
+</svg>

@@ -1,0 +1,118 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import { dbErrorMessage, fileFrom, flash, pathFromUrl, removeImage, uploadImage } from '@/lib/admin';
+import type { Offer } from '@/lib/types';
+import { int, str } from '@/lib/validate';
+
+const db = Astro.locals.supabase!;
+const id = Astro.params.id!;
+const isNew = id === 'new';
+
+let offer: Partial<Offer> = { is_active: true, sort: 0 };
+if (!isNew) {
+  const { data, error: e } = await db.from('offers').select('*').eq('id', id).maybeSingle();
+  if (e) return Astro.redirect(flash('/admin/offers', 'err', dbErrorMessage(e.message)));
+  if (!data) return Astro.redirect(flash('/admin/offers', 'err', 'Offer not found.'));
+  offer = data as Offer;
+}
+
+const optInt = (v: FormDataEntryValue | null) => {
+  const s = str(v, 10);
+  return s === '' ? null : int(s, -1);
+};
+const optDate = (v: FormDataEntryValue | null) => {
+  const s = str(v, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
+};
+
+let error = '';
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const originalImage = offer.image_url ?? null;
+
+  if (form.get('action') === 'delete' && !isNew) {
+    const { error: e } = await db.from('offers').delete().eq('id', id);
+    if (!e) {
+      await removeImage(db, pathFromUrl(originalImage));
+      return Astro.redirect(flash('/admin/offers', 'ok', `Deleted ${offer.title}.`));
+    }
+    error = e.message;
+  } else {
+    const values = {
+      title: str(form.get('title'), 80),
+      title_np: str(form.get('title_np'), 80) || null,
+      description: str(form.get('description'), 300) || null,
+      badge: str(form.get('badge'), 30) || null,
+      price: optInt(form.get('price')),
+      original_price: optInt(form.get('original_price')),
+      starts_on: optDate(form.get('starts_on')),
+      ends_on: optDate(form.get('ends_on')),
+      is_active: form.get('is_active') === 'on',
+      sort: int(form.get('sort'), 0),
+      image_url: offer.image_url ?? null,
+    };
+    offer = { ...offer, ...values };
+    const badPrice = (p: number | null) => p !== null && (p < 0 || p > 100000);
+    if (!values.title) error = 'Title is required.';
+    else if (badPrice(values.price) || badPrice(values.original_price)) error = 'Prices must be between 0 and 100,000.';
+    else if (values.starts_on && values.ends_on && values.ends_on < values.starts_on) error = 'The end date is before the start date.';
+
+    if (!error) {
+      const file = fileFrom(form, 'image');
+      try {
+        if (file) values.image_url = (await uploadImage(db, file, 'menu')).url;
+        else if (form.get('remove_image') === 'on') values.image_url = null;
+      } catch (e) {
+        error = (e as Error).message;
+      }
+      if (!error) {
+        const res = isNew ? await db.from('offers').insert(values) : await db.from('offers').update(values).eq('id', id);
+        if (res.error) error = dbErrorMessage(res.error.message);
+        else {
+          if (values.image_url !== originalImage) await removeImage(db, pathFromUrl(originalImage));
+          return Astro.redirect(flash('/admin/offers', 'ok', `${values.title} saved.`));
+        }
+      }
+    }
+  }
+}
+---
+
+<Admin title={isNew ? 'New offer' : `Edit ${offer.title}`}>
+  <a slot="actions" href="/admin/offers" class="text-sm text-chili hover:underline">← Back to offers</a>
+  {error && <p class="mb-4 rounded-lg bg-chili/10 p-3 text-sm text-chili" role="alert">{error}</p>}
+  <form method="post" enctype="multipart/form-data" class="card grid max-w-3xl gap-4 p-6 sm:grid-cols-2">
+    <label class="block"><span class="label">Title</span><input class="input" name="title" value={offer.title} required maxlength="80" placeholder="Weekday lunch thali" /></label>
+    <label class="block"><span class="label">Title in Nepali (optional)</span><input class="input" name="title_np" value={offer.title_np ?? ''} maxlength="80" placeholder="दिउँसोको खाना" /></label>
+    <label class="block sm:col-span-2"><span class="label">Description</span><textarea class="input" name="description" rows="2" maxlength="300" placeholder="What is included, and when it runs.">{offer.description ?? ''}</textarea></label>
+    <label class="block"><span class="label">Tag (optional)</span><input class="input" name="badge" value={offer.badge ?? ''} maxlength="30" placeholder="20% off, Serves 4, Lunch deal" /></label>
+    <label class="block"><span class="label">Display order</span><input class="input" type="number" name="sort" value={offer.sort ?? 0} /></label>
+    <label class="block"><span class="label">Offer price (Rs., optional)</span><input class="input" type="number" name="price" min="0" max="100000" value={offer.price ?? ''} /></label>
+    <label class="block"><span class="label">Usual price (Rs., optional)</span><input class="input" type="number" name="original_price" min="0" max="100000" value={offer.original_price ?? ''} />
+      <span class="mt-1 block text-xs text-ink/50">Shown crossed out when higher than the offer price.</span>
+    </label>
+    <label class="block"><span class="label">Starts on (optional)</span><input class="input" type="date" name="starts_on" value={offer.starts_on ?? ''} /></label>
+    <label class="block"><span class="label">Ends on (optional)</span><input class="input" type="date" name="ends_on" value={offer.ends_on ?? ''} />
+      <span class="mt-1 block text-xs text-ink/50">The offer hides itself after this date.</span>
+    </label>
+    <label class="flex items-center gap-2 sm:col-span-2"><input type="checkbox" name="is_active" checked={offer.is_active} /> Show on the homepage</label>
+    <div class="sm:col-span-2">
+      <span class="label">Photo (optional)</span>
+      {offer.image_url && (
+        <div class="mb-2 flex items-center gap-3">
+          <img src={offer.image_url} alt="" class="h-20 w-20 rounded-lg object-cover" />
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="remove_image" /> Remove photo</label>
+        </div>
+      )}
+      <input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/avif" class="text-sm" />
+    </div>
+    <p class="text-xs text-ink/50 sm:col-span-2">Customers tap “Order on WhatsApp” and a message naming this offer opens in WhatsApp. Confirm the final price with them there.</p>
+    <div class="sm:col-span-2"><button class="btn-primary">{isNew ? 'Add offer' : 'Save changes'}</button></div>
+  </form>
+  {!isNew && (
+    <form method="post" class="mt-4" onsubmit="return confirm('Delete this offer permanently?')">
+      <input type="hidden" name="action" value="delete" />
+      <button class="text-sm text-chili hover:underline">Delete this offer</button>
+    </form>
+  )}
+</Admin>

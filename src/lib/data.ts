@@ -1,7 +1,7 @@
 // Read helpers for public pages. Fall back to sample data when Supabase isn't set up.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { seedCategories, seedGallery, seedMenuItems, seedPosts } from '@/data/seed';
-import type { Category, GalleryImage, MenuItem, Post } from './types';
+import { seedCategories, seedGallery, seedMenuItems, seedOffers, seedPosts } from '@/data/seed';
+import type { Category, GalleryImage, MenuItem, Offer, Post } from './types';
 
 type Db = SupabaseClient | null;
 
@@ -64,4 +64,25 @@ export async function getPost(db: Db, slug: string): Promise<Post | null> {
     .eq('published', true)
     .maybeSingle();
   return (data as Post) ?? null;
+}
+
+/** Today's date in Kathmandu as yyyy-mm-dd, for comparing with offer dates. */
+export function kathmanduToday() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kathmandu' }).format(new Date());
+}
+
+/** Active offers whose date window includes today. */
+export async function getOffers(db: Db): Promise<Offer[]> {
+  let offers: Offer[] = seedOffers;
+  if (db) {
+    const { data, error } = await db.from('offers').select('*').eq('is_active', true).order('sort');
+    if (error) {
+      // Table missing until migration 0003 is run: show no offers rather than sample ones.
+      console.error('getOffers failed', error);
+      return [];
+    }
+    offers = data as Offer[];
+  }
+  const today = kathmanduToday();
+  return offers.filter((o) => o.is_active && (!o.starts_on || o.starts_on <= today) && (!o.ends_on || o.ends_on >= today));
 }

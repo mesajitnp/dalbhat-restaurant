@@ -1,94 +1,274 @@
 ---
 import Base from '@/layouts/Base.astro';
-import DishCard from '@/components/menu/DishCard';
-import { site } from '@/config/site';
-import { getMenu, getPosts } from '@/lib/data';
+import HeroCarousel from '@/components/home/HeroCarousel.astro';
+import SectionHead from '@/components/home/SectionHead.astro';
+import VegMark from '@/components/home/VegMark.astro';
+import Thali from '@/components/art/Thali.astro';
+import AddButton from '@/components/menu/AddButton';
+import { formatPrice, site } from '@/config/site';
+import { heroSlides, testimonials, thaliParts } from '@/data/home';
+import { getMenu, getOffers, getPosts } from '@/lib/data';
+import { whatsAppUrl } from '@/lib/whatsapp';
 
 const db = Astro.locals.supabase;
-const [{ items }, posts] = await Promise.all([getMenu(db), getPosts(db, 3)]);
-const featured = items.filter((i) => i.is_featured && i.is_available).slice(0, 6);
+const [{ items }, offers, posts] = await Promise.all([getMenu(db), getOffers(db), getPosts(db, 3)]);
+const available = items.filter((i) => i.is_available);
+
+// Best sellers are flagged in the admin portal; fall back to "popular" dishes until any are flagged.
+let bestsellers = available.filter((i) => i.is_bestseller);
+if (bestsellers.length === 0) bestsellers = available.filter((i) => i.is_featured);
+bestsellers = bestsellers.slice(0, 6);
+const specials = available.filter((i) => i.is_chef_special).slice(0, 3);
+
+const deva = (n: number) => String(n).replace(/\d/g, (d) => '०१२३४५६७८९'[Number(d)]);
+const fmtDate = (d: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(`${d}T00:00:00`));
+const claimUrl = (title: string) => whatsAppUrl(`Namaste! I'd like to order the "${title}" offer from your website.`);
+const [leadOffer, ...moreOffers] = offers;
+const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${site.name}, ${site.address}`)}`;
+let section = 0;
+const next = () => deva(++section);
 ---
 
-<Base>
-  <section class="relative overflow-hidden bg-maroon text-rice">
-    <div class="absolute inset-0 opacity-20" style="background: radial-gradient(circle at 20% 20%, #e3a008 0, transparent 40%), radial-gradient(circle at 80% 70%, #b91c1c 0, transparent 45%);"></div>
-    <div class="container-page relative grid items-center gap-10 py-20 md:grid-cols-2 md:py-28">
-      <div>
-        <p class="text-sm font-semibold tracking-widest text-turmeric uppercase">Namaste! नमस्ते</p>
-        <h1 class="mt-3 text-5xl leading-tight font-bold text-rice sm:text-6xl">Dal bhat power,<br />24 hour.</h1>
-        <p class="mt-5 max-w-md text-lg text-rice/80">Home-style Nepali food cooked fresh every day: thakali sets, juicy momo and Newari khaja.</p>
-        <div class="mt-8 flex flex-wrap gap-3">
-          <a href="/menu" class="btn bg-turmeric text-maroon hover:bg-turmeric-dark">Order on WhatsApp</a>
-          <a href="/reservations" class="btn border border-rice/40 text-rice hover:bg-rice/10">Book a table</a>
-        </div>
-      </div>
-      <div class="relative mx-auto aspect-square w-full max-w-sm">
-        <div class="absolute inset-0 rounded-full bg-rice shadow-2xl"></div>
-        <div class="absolute inset-[12%] grid place-items-center rounded-full bg-rice-dark text-[8rem]" aria-hidden="true">🍛</div>
-        <p class="sr-only">Photo of a dal bhat plate coming soon</p>
-      </div>
-    </div>
-  </section>
+<Base flush>
+  <HeroCarousel slides={heroSlides} />
+  <div class="dhaka-band" aria-hidden="true"></div>
 
-  <section class="container-page grid gap-6 py-14 sm:grid-cols-3">
-    {[
-      { icon: '🥘', title: 'Cooked fresh daily', text: 'Slow-simmered dal and seasonal tarkari, made in small batches.' },
-      { icon: '💬', title: 'Order on WhatsApp', text: 'Build your cart online and send it to us in one tap.' },
-      { icon: '🍽️', title: 'Unlimited refills', text: 'Rice and dal refills on every dal bhat set, the Nepali way.' },
-    ].map((f) => (
-      <div class="card p-6">
-        <div class="text-3xl" aria-hidden="true">{f.icon}</div>
-        <h2 class="mt-3 text-xl font-bold">{f.title}</h2>
-        <p class="mt-1 text-sm text-ink/70">{f.text}</p>
-      </div>
-    ))}
-  </section>
+  {offers.length > 0 && (
+    <section class="container-page py-20 sm:py-24" aria-label="Offers">
+      <SectionHead n={next()} np="यो हप्ताको अफर" title="On the table this week" intro="Deals we run for regulars and newcomers alike. Tap one to order it on WhatsApp." />
+      <div class:list={['mt-12 grid gap-5', moreOffers.length > 0 && 'lg:grid-cols-[1.35fr_1fr]']}>
+        <article class="ticket ticket-lead grain flex flex-col overflow-hidden rounded-md bg-chili text-rice sm:flex-row">
+          <div class="flex flex-1 flex-col p-7 sm:p-10">
+            {leadOffer.image_url && <img src={leadOffer.image_url} alt="" class="mb-6 h-28 w-28 rounded-full object-cover ring-2 ring-turmeric/60 ring-offset-4 ring-offset-chili" loading="lazy" />}
+            {leadOffer.title_np && <p lang="ne" class="text-xl text-turmeric">{leadOffer.title_np}</p>}
+            <h3 class="mt-2 text-4xl leading-tight text-rice sm:text-5xl">{leadOffer.title}</h3>
+            {leadOffer.description && <p class="mt-4 max-w-md leading-relaxed text-rice/80">{leadOffer.description}</p>}
+            <div class="mt-auto flex flex-wrap items-center gap-4 pt-8">
+              <a href={claimUrl(leadOffer.title)} target="_blank" rel="noopener" class="btn-brass px-6 py-3">Order this on WhatsApp</a>
+              {leadOffer.ends_on && <span class="text-sm text-rice/70">Until {fmtDate(leadOffer.ends_on)}</span>}
+            </div>
+          </div>
+          <div class="ticket-stub flex flex-row items-center justify-between gap-4 px-7 py-6 sm:w-48 sm:flex-col sm:justify-center sm:px-6 sm:text-center">
+            {leadOffer.badge && <p class="eyebrow text-turmeric">{leadOffer.badge}</p>}
+            {leadOffer.price != null && (
+              <div>
+                <p class="font-display text-4xl text-rice sm:text-5xl">{formatPrice(leadOffer.price)}</p>
+                {leadOffer.original_price != null && leadOffer.original_price > leadOffer.price && <p class="mt-1 text-sm text-rice/55 line-through">{formatPrice(leadOffer.original_price)}</p>}
+              </div>
+            )}
+          </div>
+        </article>
 
-  {featured.length > 0 && (
-    <section class="container-page py-6">
-      <div class="flex items-end justify-between gap-4">
-        <div>
-          <h2 class="text-3xl font-bold">Popular dishes</h2>
-          <p class="mt-1 text-ink/70">Our guests' favourites.</p>
-        </div>
-        <a href="/menu" class="text-sm font-semibold text-chili hover:underline">Full menu →</a>
-      </div>
-      <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {featured.map((item) => <DishCard client:visible item={item} />)}
+        {moreOffers.length > 0 && (
+          <div class="grid gap-5">
+            {moreOffers.slice(0, 3).map((o) => (
+              <article class="ticket flex overflow-hidden rounded-md border border-brass/50 bg-[#fffaf0]">
+                <div class="flex flex-1 flex-col p-6">
+                  {o.title_np && <p lang="ne" class="text-sm text-brass">{o.title_np}</p>}
+                  <h3 class="text-2xl leading-tight">{o.title}</h3>
+                  {o.description && <p class="mt-2 text-sm leading-relaxed text-ink/70">{o.description}</p>}
+                  <div class="mt-auto flex items-center gap-4 pt-4 text-sm">
+                    <a href={claimUrl(o.title)} target="_blank" rel="noopener" class="font-semibold text-chili underline decoration-chili/30 underline-offset-4 hover:decoration-chili">Order on WhatsApp</a>
+                    {o.ends_on && <span class="text-ink/50">Until {fmtDate(o.ends_on)}</span>}
+                  </div>
+                </div>
+                <div class="ticket-stub ticket-stub-light flex w-32 flex-col items-center justify-center gap-1 px-3 text-center">
+                  {o.badge && <p class="eyebrow text-chili">{o.badge}</p>}
+                  {o.price != null && <p class="font-display text-2xl text-maroon">{formatPrice(o.price)}</p>}
+                  {o.original_price != null && o.price != null && o.original_price > o.price && <p class="text-xs text-ink/45 line-through">{formatPrice(o.original_price)}</p>}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   )}
 
-  <section class="container-page py-14">
-    <div class="card grid gap-6 bg-rice-dark p-8 md:grid-cols-2 md:p-12">
-      <div>
-        <h2 class="text-3xl font-bold">Celebrating with family?</h2>
-        <p class="mt-2 text-ink/70">Reserve a table for birthdays, office lunches or festival gatherings. We'll confirm by phone.</p>
+  {bestsellers.length > 0 && (
+    <section class="grain border-y border-maroon/10 bg-rice-dark py-20 sm:py-24" aria-label="Best sellers">
+      <div class="container-page grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+        <div class="lg:sticky lg:top-28 lg:self-start">
+          <SectionHead n={next()} np="सबैभन्दा धेरै बिक्ने" title="The plates that leave our kitchen most" intro="If it is your first visit, start here. These are what our regulars order without opening the menu." />
+          <p lang="ne" class="mt-10 hidden text-[7rem] leading-none text-maroon/[0.07] lg:block" aria-hidden="true">मिठो</p>
+          <a href="/menu" class="btn-outline mt-8 lg:mt-4">See the full menu</a>
+        </div>
+        <ol class="divide-y divide-maroon/15 border-y border-maroon/15">
+          {bestsellers.map((d, i) => (
+            <li class="grid grid-cols-[3.25rem_1fr] gap-x-4 py-6 sm:grid-cols-[4.5rem_1fr_auto] sm:items-center sm:gap-x-6">
+              <span lang="ne" class="row-span-2 text-[2.6rem] leading-none text-brass sm:row-span-1 sm:text-6xl" aria-label={`Number ${i + 1}`}>{deva(i + 1)}</span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2.5">
+                  <VegMark veg={d.is_veg} />
+                  <h3 class="text-[1.45rem] leading-tight text-maroon">{d.name}</h3>
+                </div>
+                {d.name_np && <p lang="ne" class="mt-0.5 text-ink/55">{d.name_np}</p>}
+                {d.description && <p class="mt-2 max-w-md text-sm leading-relaxed text-ink/70">{d.description}</p>}
+              </div>
+              <div class="mt-4 flex items-center gap-4 sm:mt-0 sm:flex-col sm:items-end sm:gap-3">
+                <span class="font-display text-xl text-maroon">{formatPrice(d.price)}</span>
+                <AddButton client:visible item={{ id: d.id, name: d.name, price: d.price }} />
+              </div>
+            </li>
+          ))}
+        </ol>
       </div>
-      <div class="flex items-center md:justify-end">
-        <a href="/reservations" class="btn-primary">Reserve a table</a>
+    </section>
+  )}
+
+  {specials.length > 0 && (
+    <section class="grain-light bg-soot py-20 text-rice sm:py-28" aria-label="Chef's specials">
+      <div class="container-page">
+        <SectionHead n={next()} np="भान्साको विशेष" title="Chef’s specials" intro="Cooked in small batches, the slow way. When the pot is empty, that is it for the day." tone="dark" align="center" />
+        <div class="mt-16 grid gap-y-14 md:grid-cols-3 md:divide-x md:divide-brass/30">
+          {specials.map((d, i) => (
+            <article class="flex flex-col items-center px-4 text-center md:px-8 lg:px-12">
+              {d.image_url
+                ? <img src={d.image_url} alt={d.name} class="mb-8 aspect-square w-40 rounded-full object-cover ring-1 ring-brass/50 ring-offset-8 ring-offset-soot" loading="lazy" />
+                : <div class="mb-6 hidden h-24 w-24 place-items-center rounded-full border border-brass/40 md:grid"><span lang="ne" class="text-3xl text-turmeric">{deva(i + 1)}</span></div>}
+              {d.name_np && <p lang="ne" class="text-4xl leading-tight text-rice">{d.name_np}</p>}
+              <h3 class="mt-2 text-xl text-turmeric">{d.name}</h3>
+              {(d.chef_note || d.description) && (
+                <p class="mt-5 max-w-xs font-display text-[1.05rem] leading-relaxed text-rice/70">“{d.chef_note || d.description}”</p>
+              )}
+              <div class="mt-auto flex items-center gap-4 pt-8">
+                <span class="font-display text-xl">{formatPrice(d.price)}</span>
+                <AddButton client:visible tone="dark" item={{ id: d.id, name: d.name, price: d.price }} />
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="container-page py-20 sm:py-28" aria-label="What is on a dal bhat thali">
+    <SectionHead n={next()} np="एउटा थाल, सात स्वाद" title="One thali, seven tastes" intro="A full dal bhat set is a balance: something sour, something bitter, something rich and something to cool you down." align="center" />
+    <div class="mt-14 grid items-center gap-10 lg:grid-cols-[1fr_minmax(0,30rem)_1fr] lg:gap-12">
+      <ol class="order-2 grid gap-6 sm:grid-cols-2 lg:order-1 lg:grid-cols-1 lg:text-right">
+        {thaliParts.slice(0, 4).map((p) => (
+          <li>
+            <p class="flex items-baseline gap-3 lg:justify-end"><span lang="ne" class="text-chili">{p.n}</span><span class="font-display text-xl text-maroon">{p.en}</span><span lang="ne" class="text-ink/50">{p.np}</span></p>
+            <p class="mt-1 text-sm leading-relaxed text-ink/65">{p.text}</p>
+          </li>
+        ))}
+      </ol>
+      <div class="order-1 mx-auto w-full max-w-md lg:order-2">
+        <Thali id="anatomy" markers class="w-full" />
+      </div>
+      <div class="order-3">
+        <ol class="grid gap-6 sm:grid-cols-2 lg:grid-cols-1" start="5">
+          {thaliParts.slice(4).map((p) => (
+            <li>
+              <p class="flex items-baseline gap-3"><span lang="ne" class="text-chili">{p.n}</span><span class="font-display text-xl text-maroon">{p.en}</span><span lang="ne" class="text-ink/50">{p.np}</span></p>
+              <p class="mt-1 text-sm leading-relaxed text-ink/65">{p.text}</p>
+            </li>
+          ))}
+        </ol>
+        <a href="/menu?category=dal-bhat-sets" class="btn-primary mt-8 px-6 py-3">Order a dal bhat set</a>
       </div>
     </div>
   </section>
 
-  {posts.length > 0 && (
-    <section class="container-page pb-6">
-      <h2 class="text-3xl font-bold">From our kitchen</h2>
-      <div class="mt-6 grid gap-6 md:grid-cols-3">
-        {posts.map((p) => (
-          <a href={`/blog/${p.slug}`} class="card group overflow-hidden">
-            {p.cover_url ? <img src={p.cover_url} alt="" class="aspect-video w-full object-cover" loading="lazy" /> : <div class="grid aspect-video place-items-center bg-rice-dark text-4xl" aria-hidden="true">📖</div>}
-            <div class="p-5">
-              <h3 class="text-lg font-bold group-hover:text-chili">{p.title}</h3>
-              {p.excerpt && <p class="mt-1 text-sm text-ink/70">{p.excerpt}</p>}
-            </div>
-          </a>
+  <section class="grain bg-chili text-rice" aria-label="Our story">
+    <div class="dhaka-band" aria-hidden="true"></div>
+    <div class="container-page grid gap-10 py-20 sm:py-24 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-20">
+      <blockquote>
+        <p lang="ne" class="text-5xl leading-[1.15] sm:text-7xl">दाल भात पावर, चौबीस घण्टा।</p>
+        <footer class="mt-5 font-display text-2xl text-turmeric">“Dal bhat power, 24 hour.”</footer>
+      </blockquote>
+      <div class="text-[1.05rem] leading-relaxed text-rice/85">
+        <p>It is what porters say on the trail, and it holds just as true in the city. Most of Nepal sits down to the same plate twice a day and nobody tires of it, because the tarkari follows the season and the achar tastes of whoever ground it.</p>
+        <p class="mt-4">We opened DalBhat to cook it that way: small batches, proper ghee, and refills until you say “pugyo”.</p>
+        <a href="/about" class="mt-8 inline-flex items-center gap-2 font-semibold text-turmeric underline decoration-turmeric/40 underline-offset-4 hover:decoration-turmeric">Read our story</a>
+      </div>
+    </div>
+  </section>
+
+  {testimonials.length > 0 && (
+    <section class="container-page py-20 sm:py-24" aria-label="What guests say">
+      <SectionHead n={next()} np="पाहुनाका कुरा" title="Overheard at the table" />
+      <div class="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+        {testimonials.map((t, i) => (
+          <figure class:list={['relative border-t border-maroon/20 pt-8', i === 1 && 'md:mt-12', i === 2 && 'md:mt-24']}>
+            <span class="absolute -top-px left-0 h-px w-12 bg-chili" aria-hidden="true"></span>
+            <span class="font-display text-6xl leading-none text-brass/60" aria-hidden="true">“</span>
+            <blockquote class="-mt-4 font-display text-xl leading-snug text-maroon">{t.quote}</blockquote>
+            <figcaption class="mt-5 text-sm text-ink/60">{t.name} · {t.place}</figcaption>
+          </figure>
         ))}
       </div>
     </section>
   )}
 
-  <section class="container-page py-10 text-center">
-    <p class="text-ink/70">{site.address} · <a class="text-chili hover:underline" href={`tel:${site.phone.replace(/\s|-/g, '')}`}>{site.phone}</a></p>
+  <section class="border-t border-maroon/15" aria-label="Visit and reservations">
+    <div class="grid md:grid-cols-2">
+      <div class="grain-light bg-moss px-6 py-16 text-rice sm:px-12 sm:py-20 lg:pl-[max(3rem,calc((100vw-72rem)/2+1.5rem))]">
+        <p lang="ne" class="text-xl text-turmeric">टेबल बुक गर्नुहोस्</p>
+        <h2 class="mt-3 max-w-md text-4xl leading-tight text-rice sm:text-5xl">Bringing the whole family?</h2>
+        <p class="mt-5 max-w-md leading-relaxed text-rice/75">Birthdays, office lunches, Dashain get-togethers. Tell us how many and when, and we will call to confirm.</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="/reservations" class="btn-brass px-6 py-3">Book a table</a>
+          <a href={whatsAppUrl('Namaste! I would like to ask about a table booking.')} target="_blank" rel="noopener" class="btn border border-rice/35 px-6 py-3 text-rice hover:border-rice">Ask on WhatsApp</a>
+        </div>
+      </div>
+      <div class="px-6 py-16 sm:px-12 sm:py-20 lg:pr-[max(3rem,calc((100vw-72rem)/2+1.5rem))]">
+        <p class="eyebrow text-chili">Find us</p>
+        <p class="mt-3 font-display text-2xl leading-snug text-maroon">{site.address}</p>
+        <a href={mapsUrl} target="_blank" rel="noopener" class="mt-2 inline-block text-sm font-semibold text-chili underline decoration-chili/30 underline-offset-4 hover:decoration-chili">Get directions</a>
+        <dl class="mt-8 divide-y divide-maroon/10 border-y border-maroon/10 text-sm">
+          {site.hours.map((h) => (
+            <div class="flex justify-between gap-4 py-3"><dt class="text-ink/70">{h.days}</dt><dd class="font-medium text-maroon">{h.time}</dd></div>
+          ))}
+          <div class="flex justify-between gap-4 py-3"><dt class="text-ink/70">Phone</dt><dd><a class="font-medium text-maroon hover:text-chili" href={`tel:${site.phone.replace(/\s|-/g, '')}`}>{site.phone}</a></dd></div>
+        </dl>
+        <p class="mt-4 text-sm text-ink/55">{site.deliveryNote}</p>
+      </div>
+    </div>
   </section>
+
+  {posts.length > 0 && (
+    <section class="border-t border-maroon/15 bg-rice-dark/60 py-20" aria-label="From the kitchen notebook">
+      <div class="container-page">
+        <SectionHead n={next()} np="भान्साको कापी" title="From the kitchen notebook" link={{ href: '/blog', label: 'All posts' }} />
+        <ul class="mt-10 divide-y divide-maroon/15 border-y border-maroon/15">
+          {posts.map((p) => (
+            <li>
+              <a href={`/blog/${p.slug}`} class="group grid gap-2 py-6 sm:grid-cols-[9rem_1fr_auto] sm:items-baseline sm:gap-8">
+                <span class="text-sm text-ink/50">{p.published_at ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(p.published_at)) : ''}</span>
+                <span>
+                  <span class="font-display text-2xl text-maroon transition group-hover:text-chili">{p.title}</span>
+                  {p.excerpt && <span class="mt-1 block text-sm text-ink/65">{p.excerpt}</span>}
+                </span>
+                <span class="hidden text-chili transition group-hover:translate-x-1 sm:block" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
 </Base>
+
+<style>
+  /* Perforated tear line between ticket and stub, with punched half-circles. */
+  .ticket { position: relative; }
+  .ticket-stub {
+    position: relative;
+    border-top: 2px dashed color-mix(in srgb, currentColor 30%, transparent);
+  }
+  @media (min-width: 640px) {
+    .ticket-stub {
+      border-top: 0;
+      border-left: 2px dashed color-mix(in srgb, currentColor 30%, transparent);
+    }
+    .ticket-lead .ticket-stub {
+      -webkit-mask: radial-gradient(circle 12px at 0 0, #0000 98%, #000) top left, radial-gradient(circle 12px at 0 100%, #0000 98%, #000) bottom left;
+      -webkit-mask-size: 100% 51%;
+      -webkit-mask-repeat: no-repeat;
+      mask: radial-gradient(circle 12px at 0 0, #0000 98%, #000) top left / 100% 51% no-repeat, radial-gradient(circle 12px at 0 100%, #0000 98%, #000) bottom left / 100% 51% no-repeat;
+    }
+  }
+  .ticket-lead .ticket-stub { background: color-mix(in srgb, var(--color-chili-dark) 70%, transparent); }
+  .ticket-stub-light { border-left: 2px dashed color-mix(in srgb, var(--color-brass) 55%, transparent); border-top: 0; background: color-mix(in srgb, var(--color-turmeric) 10%, transparent); }
+</style>

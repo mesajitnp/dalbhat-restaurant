@@ -1,0 +1,65 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import { formatPrice } from '@/config/site';
+import { dbErrorMessage, flash } from '@/lib/admin';
+import { kathmanduToday } from '@/lib/data';
+import type { Offer } from '@/lib/types';
+import { str } from '@/lib/validate';
+
+const db = Astro.locals.supabase!;
+const here = '/admin/offers';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (form.get('action') === 'toggle') {
+    const { error } = await db.from('offers').update({ is_active: form.get('value') === 'true' }).eq('id', str(form.get('id'), 64));
+    return Astro.redirect(flash(here, error ? 'err' : 'ok', error ? dbErrorMessage(error.message) : 'Offer updated.'));
+  }
+}
+
+const { data, error } = await db.from('offers').select('*').order('sort').order('created_at');
+const offers = (data ?? []) as Offer[];
+const today = kathmanduToday();
+const status = (o: Offer) => {
+  if (!o.is_active) return { label: 'Hidden', cls: 'bg-ink/10 text-ink/60' };
+  if (o.starts_on && o.starts_on > today) return { label: `Starts ${o.starts_on}`, cls: 'bg-blue-100 text-blue-800' };
+  if (o.ends_on && o.ends_on < today) return { label: 'Expired', cls: 'bg-chili/10 text-chili' };
+  return { label: 'Live on homepage', cls: 'bg-leaf/15 text-leaf' };
+};
+---
+
+<Admin title="Offers">
+  <a slot="actions" href="/admin/offers/new" class="btn-primary">+ New offer</a>
+  {error ? (
+    <p class="rounded-lg bg-chili/10 p-4 text-sm text-chili" role="alert">{dbErrorMessage(error.message)}</p>
+  ) : offers.length === 0 ? (
+    <div class="card p-10 text-center text-ink/60">No offers yet. Offers appear on the homepage under the slideshow.</div>
+  ) : (
+    <>
+      <p class="mb-4 text-sm text-ink/60">The first offer in display order is shown large; up to three more sit beside it. Expired and hidden offers are not shown.</p>
+      <div class="card divide-y divide-maroon/5">
+        {offers.map((o) => {
+          const s = status(o);
+          return (
+            <div class="flex flex-wrap items-center gap-4 p-4">
+              <div class="min-w-48 flex-1">
+                <a href={`/admin/offers/${o.id}`} class="font-semibold hover:text-chili">{o.title}</a>
+                <p class="text-xs text-ink/50">
+                  {[o.badge, o.price != null && formatPrice(o.price), o.ends_on && `until ${o.ends_on}`].filter(Boolean).join(' · ') || 'No price or end date'}
+                </p>
+              </div>
+              <span class:list={['rounded-full px-2.5 py-0.5 text-xs font-semibold', s.cls]}>{s.label}</span>
+              <form method="post">
+                <input type="hidden" name="action" value="toggle" />
+                <input type="hidden" name="id" value={o.id} />
+                <input type="hidden" name="value" value={String(!o.is_active)} />
+                <button class="btn-outline py-1.5">{o.is_active ? 'Hide' : 'Show'}</button>
+              </form>
+              <a href={`/admin/offers/${o.id}`} class="text-sm text-chili hover:underline">Edit</a>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  )}
+</Admin>

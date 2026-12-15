@@ -5,6 +5,7 @@ Website and admin portal for DalBhat Restaurant, built with [Astro](https://astr
 ## Features
 
 **Public site**
+- Homepage with a dish slideshow, offers, best sellers, chef's specials, a thali guide, story, guest quotes and visit details. Slides and quotes live in `src/data/home.ts` (quotes are placeholders)
 - Home, Menu, About, Gallery, Blog, Contact (map and hours) and Reservations pages
 - Menu with typo-tolerant live search (`mommo`, `chowmin`, `dalbhat`, Nepali script all work), "Did you mean" suggestions, category and veg filters
 - Favourites and cart saved on the customer's device
@@ -15,7 +16,8 @@ Website and admin portal for DalBhat Restaurant, built with [Astro](https://astr
 - Dashboard with today's orders and pending reservations
 - Orders: filter, search, update status (new → confirmed → preparing → ready → out for delivery → completed)
 - Reservations: confirm or cancel
-- Menu: add/edit dishes, photos, quick price and availability edits, categories
+- Menu: add/edit dishes, photos, quick price and availability edits, categories, and homepage flags (best seller, chef's special with a chef's note)
+- Offers: homepage offers with price, usual price, tag, start/end dates and a show/hide switch
 - Gallery: upload multiple photos, captions, order, delete
 - Blog: write posts in Markdown with cover images, draft or publish
 
@@ -34,7 +36,7 @@ Without Supabase settings the public site runs on the sample menu in `src/data/s
 ## Connecting Supabase
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. In **SQL Editor**, run `supabase/migrations/0001_init.sql`, then `supabase/migrations/0002_grants.sql`, then `supabase/seed.sql` to load the sample menu.
+2. In **SQL Editor**, run `supabase/migrations/0001_init.sql`, `0002_grants.sql` and `0003_homepage.sql` in order, then `supabase/seed.sql` to load the sample menu and, optionally, `supabase/seed-homepage.sql` for sample best sellers, chef's specials and offers.
 3. Copy the project URL and anon key from **Project settings → API** into `.env`.
 4. In **Authentication → Users**, add a user with an email and password for the restaurant admin. Under **Authentication → Providers → Email**, turn off "Allow new users to sign up".
 5. Give that user admin access in the SQL editor:

@@ -19,19 +19,27 @@ export default function DishCard({ item }: { item: MenuItem }) {
         {item.image_url ? (
           <img src={item.image_url} alt={item.name} loading="lazy" className="h-full w-full object-cover" />
         ) : (
-          <div className="grid h-full place-items-center text-5xl" aria-hidden="true">🍛</div>
+          <div className="relative grid h-full place-items-center overflow-hidden bg-lokta/60" aria-hidden="true">
+            <div className="absolute inset-3 rounded-sm border border-brass/40" />
+            <span lang={item.name_np ? 'ne' : undefined} className="px-6 text-center font-deva text-4xl leading-tight text-maroon/70">
+              {item.name_np ?? item.name}
+            </span>
+          </div>
         )}
         <button
           type="button"
           onClick={() => toggleFavourite(item.id)}
-          className={`absolute top-3 right-3 grid h-9 w-9 place-items-center rounded-full bg-white/90 text-lg shadow transition hover:scale-110 ${isFav ? 'text-chili' : 'text-ink/50'}`}
+          className={`absolute top-3 right-3 grid h-9 w-9 place-items-center rounded-full bg-rice/95 text-lg shadow-sm transition hover:scale-110 ${isFav ? 'text-chili' : 'text-ink/50'}`}
           aria-pressed={isFav}
           aria-label={isFav ? `Remove ${item.name} from favourites` : `Add ${item.name} to favourites`}
         >
           {isFav ? '♥' : '♡'}
         </button>
-        {item.is_featured && (
-          <span className="absolute top-3 left-3 rounded-full bg-turmeric px-2.5 py-0.5 text-xs font-bold text-maroon">Popular</span>
+        {(item.is_bestseller || item.is_featured) && (
+          <span className="absolute top-3 left-3 rounded-sm bg-turmeric px-2 py-0.5 text-[0.65rem] font-semibold tracking-[0.15em] text-soot uppercase">{item.is_bestseller ? 'Best seller' : 'Popular'}</span>
+        )}
+        {item.is_chef_special && (
+          <span className="absolute bottom-3 left-3 rounded-sm bg-soot px-2 py-0.5 text-[0.65rem] font-semibold tracking-[0.15em] text-turmeric uppercase">Chef’s special</span>
         )}
       </div>
       <div className="flex flex-1 flex-col p-4">
@@ -44,18 +52,23 @@ export default function DishCard({ item }: { item: MenuItem }) {
             <span className="sr-only">{item.is_veg ? 'Vegetarian' : 'Non-vegetarian'}</span>
           </span>
           <div className="flex-1">
-            <h3 className="text-lg leading-tight font-bold">{item.name}</h3>
-            {item.name_np && <p className="text-sm text-ink/60">{item.name_np}</p>}
+            <h3 className="text-xl leading-tight">{item.name}</h3>
+            {item.name_np && <p lang="ne" className="text-sm text-ink/60">{item.name_np}</p>}
           </div>
           {item.spice_level > 0 && (
-            <span className="text-sm" title={`Spice level ${item.spice_level} of 3`} aria-label={`Spice level ${item.spice_level} of 3`}>
-              {'🌶️'.repeat(item.spice_level)}
+            <span className="mt-1.5 flex gap-0.5" title={`Spice level ${item.spice_level} of 3`} aria-label={`Spice level ${item.spice_level} of 3`} role="img">
+              {[1, 2, 3].map((n) => (
+                <svg key={n} viewBox="0 0 12 16" className={`h-3.5 w-2.5 ${n <= item.spice_level ? 'text-chili' : 'text-ink/15'}`} aria-hidden="true">
+                  <path d="M6 3c3 1 4 5 2 10-1 2-3 2-3 0 0-3-2-6-2-8 0-1 1-2 3-2z" fill="currentColor" />
+                  <path d="M6 3c0-1 1-2 2-2" stroke="#3f6b3a" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+                </svg>
+              ))}
             </span>
           )}
         </div>
         {item.description && <p className="mt-2 flex-1 text-sm text-ink/70">{item.description}</p>}
         <div className="mt-4 flex items-center justify-between">
-          <span className="text-lg font-bold text-maroon">{formatPrice(item.price)}</span>
+          <span className="font-display text-xl text-maroon">{formatPrice(item.price)}</span>
           {!item.is_available ? (
             <span className="text-sm font-medium text-ink/50">Sold out</span>
           ) : inCart > 0 ? (
