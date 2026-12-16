@@ -1,13 +1,9 @@
 import type { APIRoute } from 'astro';
-import { int, isValidPhone, json, str } from '@/lib/validate';
+import { int, isValidPhone, json, limitMessage, readJson, str } from '@/lib/validate';
 
 export const POST: APIRoute = async ({ request, locals }) => {
-  let body: Record<string, unknown>;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: 'Invalid request.' }, 400);
-  }
+  const body = await readJson(request);
+  if (!body) return json({ error: 'Invalid request.' }, 400);
   const name = str(body.name, 80);
   const phone = str(body.phone, 20);
   const email = str(body.email, 120);
@@ -23,6 +19,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
   // Same rule as the database policy: today or later, in Nepal time.
   const todayNpt = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' });
   if (date < todayNpt) return json({ error: 'Please choose today or a future date.' }, 400);
+  const maxDate = new Date(Date.parse(todayNpt) + 365 * 86_400_000).toISOString().slice(0, 10);
+  if (date > maxDate) return json({ error: 'Bookings can be made up to a year ahead.' }, 400);
   if (!/^\d{2}:\d{2}$/.test(time)) return json({ error: 'Please choose a time.' }, 400);
   if (guests < 1 || guests > 20) return json({ error: 'Guests must be between 1 and 20.' }, 400);
 
@@ -36,6 +34,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
   });
   if (error) {
     console.error('reservation insert failed', error);
+    const limit = limitMessage(error);
+    if (limit) return json({ error: limit }, 429);
     return json({ error: 'Could not save your booking. Please call us instead.' }, 500);
   }
   return json({ ok: true });

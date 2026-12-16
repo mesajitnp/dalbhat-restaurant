@@ -44,7 +44,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
         address: site.address,
         telephone: site.phone,
         url: Astro.site?.toString(),
-      })}
+      }).replace(/</g, '\\u003c')}
     />
   </head>
   <body class="flex min-h-screen flex-col">
