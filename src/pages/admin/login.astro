@@ -1,7 +1,8 @@
 ---
 import '@/styles/global.css';
 import { site } from '@/config/site';
-import { str } from '@/lib/validate';
+import { clientIp, hit, isBlocked, reset } from '@/lib/rate-limit';
+import { readSmallForm, str } from '@/lib/validate';
 
 const db = Astro.locals.supabase;
 if (!db) return Astro.redirect('/admin/setup');
@@ -11,13 +12,28 @@ const next = rawNext.startsWith('/admin') && !rawNext.startsWith('//') ? rawNext
 let error = Astro.url.searchParams.get('error') === 'not-admin' ? 'This account does not have admin access.' : '';
 
 if (Astro.request.method === 'POST') {
-  const form = await Astro.request.formData();
-  const { error: authError } = await db.auth.signInWithPassword({
-    email: str(form.get('email'), 200),
-    password: String(form.get('password') ?? ''),
-  });
-  if (!authError) return Astro.redirect(next);
-  error = 'Wrong email or password.';
+  // Read at most 4 KB: a login form is tiny, so a huge upload here is refused before it fills memory.
+  const form = await readSmallForm(Astro.request);
+  const email = str(form?.get('email'), 200).toLowerCase();
+  const ipKey = `login-ip:${clientIp(() => Astro.clientAddress)}`;
+  // At most 10 failed tries per connection every 15 minutes. (Not per email: that would let
+  // a stranger lock the real admin out just by knowing their address.)
+  if (!form) {
+    error = 'Something went wrong. Please try again.';
+  } else if (isBlocked(ipKey, 10)) {
+    error = 'Too many failed attempts. Please wait 15 minutes and try again.';
+  } else {
+    const { error: authError } = await db.auth.signInWithPassword({
+      email,
+      password: form.get('password') ?? '',
+    });
+    if (!authError) {
+      reset(ipKey);
+      return Astro.redirect(next);
+    }
+    hit(ipKey, 10, 15 * 60_000);
+    error = 'Wrong email or password.';
+  }
 } else {
   const { data } = await db.auth.getUser();
   if (data.user) return Astro.redirect(next);

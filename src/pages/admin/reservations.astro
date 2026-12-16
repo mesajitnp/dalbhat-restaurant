@@ -10,9 +10,9 @@ const STATUSES = ['pending', 'confirmed', 'cancelled'] as const;
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const status = str(form.get('status'), 20);
-  if (!STATUSES.includes(status as (typeof STATUSES)[number])) return Astro.redirect(flash('/admin/reservations', 'err', 'Unknown status.'));
+  if (!STATUSES.includes(status as (typeof STATUSES)[number])) return Astro.redirect(flash(Astro.cookies, '/admin/reservations', 'err', 'Unknown status.'));
   const { error } = await db.from('reservations').update({ status }).eq('id', str(form.get('id'), 64));
-  return Astro.redirect(flash('/admin/reservations', error ? 'err' : 'ok', error ? error.message : 'Reservation updated.'));
+  return Astro.redirect(flash(Astro.cookies, '/admin/reservations', error ? 'err' : 'ok', error ? error.message : 'Reservation updated.'));
 }
 
 const filter = Astro.url.searchParams.get('status') ?? 'upcoming';
@@ -47,7 +47,7 @@ const rows = (data ?? []) as Reservation[];
                 <form method="post" class="flex items-center gap-2">
                   <input type="hidden" name="id" value={r.id} />
                   <span class:list={['rounded-full px-2 py-0.5 text-xs font-semibold', STATUS_COLORS[r.status]]}>{STATUS_LABELS[r.status]}</span>
-                  <select name="status" class="input w-auto py-1" aria-label="Reservation status" onchange="this.form.submit()">
+                  <select name="status" class="input w-auto py-1" aria-label="Reservation status" data-autosubmit>
                     {STATUSES.map((s) => <option value={s} selected={s === r.status}>{STATUS_LABELS[s]}</option>)}
                   </select>
                 </form>

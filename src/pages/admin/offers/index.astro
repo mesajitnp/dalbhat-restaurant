@@ -13,7 +13,7 @@ if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   if (form.get('action') === 'toggle') {
     const { error } = await db.from('offers').update({ is_active: form.get('value') === 'true' }).eq('id', str(form.get('id'), 64));
-    return Astro.redirect(flash(here, error ? 'err' : 'ok', error ? dbErrorMessage(error.message) : 'Offer updated.'));
+    return Astro.redirect(flash(Astro.cookies, here, error ? 'err' : 'ok', error ? dbErrorMessage(error.message) : 'Offer updated.'));
   }
 }
 

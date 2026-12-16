@@ -13,7 +13,7 @@ if (Astro.request.method === 'POST') {
 
   if (action === 'upload') {
     const files = form.getAll('images').filter((f): f is File => f instanceof File && f.size > 0).slice(0, 20);
-    if (!files.length) return Astro.redirect(flash(here, 'err', 'Choose at least one image.'));
+    if (!files.length) return Astro.redirect(flash(Astro.cookies, here, 'err', 'Choose at least one image.'));
     const caption = str(form.get('caption'), 200) || null;
     let added = 0;
     const problems: string[] = [];
@@ -30,20 +30,20 @@ if (Astro.request.method === 'POST') {
         problems.push(`${file.name}: ${(e as Error).message}`);
       }
     }
-    if (problems.length) return Astro.redirect(flash(here, 'err', `Added ${added}. Failed: ${problems.join('; ')}`));
-    return Astro.redirect(flash(here, 'ok', `Added ${added} photo${added === 1 ? '' : 's'}.`));
+    if (problems.length) return Astro.redirect(flash(Astro.cookies, here, 'err', `Added ${added}. Failed: ${problems.join('; ')}`));
+    return Astro.redirect(flash(Astro.cookies, here, 'ok', `Added ${added} photo${added === 1 ? '' : 's'}.`));
   }
 
   const id = str(form.get('id'), 64);
   if (action === 'update') {
     const { error } = await db.from('gallery_images').update({ caption: str(form.get('caption'), 200) || null, sort: int(form.get('sort')) }).eq('id', id);
-    return Astro.redirect(flash(here, error ? 'err' : 'ok', error?.message ?? 'Photo updated.'));
+    return Astro.redirect(flash(Astro.cookies, here, error ? 'err' : 'ok', error?.message ?? 'Photo updated.'));
   }
   if (action === 'delete') {
     const { data } = await db.from('gallery_images').select('path').eq('id', id).maybeSingle();
     const { error } = await db.from('gallery_images').delete().eq('id', id);
     if (!error) await removeImage(db, data?.path);
-    return Astro.redirect(flash(here, error ? 'err' : 'ok', error?.message ?? 'Photo deleted.'));
+    return Astro.redirect(flash(Astro.cookies, here, error ? 'err' : 'ok', error?.message ?? 'Photo deleted.'));
   }
 }
 
@@ -73,7 +73,7 @@ const images = (data ?? []) as GalleryImage[];
               <button class="btn-outline flex-1 py-1.5">Save</button>
             </div>
           </form>
-          <form method="post" class="px-3 pb-3" onsubmit="return confirm('Delete this photo?')">
+          <form method="post" class="px-3 pb-3" data-confirm="Delete this photo?">
             <input type="hidden" name="action" value="delete" />
             <input type="hidden" name="id" value={img.id} />
             <button class="text-sm text-chili hover:underline">Delete</button>

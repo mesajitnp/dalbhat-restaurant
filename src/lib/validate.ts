@@ -31,18 +31,60 @@ export function json(data: unknown, status = 200) {
   });
 }
 
+/**
+ * Read at most `maxBytes` of a request body as text. Stops reading as soon as the
+ * limit is passed, so a huge or never-ending upload can't fill the server's memory.
+ * Returns null when the body is too large.
+ */
+export async function readLimitedText(request: Request, maxBytes: number): Promise<string | null> {
+  const declared = request.headers.get('content-length');
+  if (declared !== null && !(Number(declared) <= maxBytes)) return null;
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    bytes.set(c, offset);
+    offset += c.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 /** Read a small JSON body. Returns null for anything too large or not JSON. */
 export async function readJson(request: Request, maxBytes = 16_384): Promise<Record<string, unknown> | null> {
-  if (Number(request.headers.get('content-length') ?? 0) > maxBytes) return null;
   if (!(request.headers.get('content-type') ?? '').includes('application/json')) return null;
-  const text = await request.text();
-  if (text.length > maxBytes) return null;
+  const text = await readLimitedText(request, maxBytes);
+  if (text === null) return null;
   try {
     const body = JSON.parse(text);
     return body && typeof body === 'object' && !Array.isArray(body) ? body : null;
   } catch {
     return null;
   }
+}
+
+/** A small form body (login), read with a byte limit. Returns null when too large or not a plain form. */
+export async function readSmallForm(request: Request, maxBytes = 4_096): Promise<URLSearchParams | null> {
+  if (!(request.headers.get('content-type') ?? '').startsWith('application/x-www-form-urlencoded')) return null;
+  const text = await readLimitedText(request, maxBytes);
+  return text === null ? null : new URLSearchParams(text);
+}
+
+/** Normalise a Nepali phone number to its digits (no +977), so one number always counts as one. */
+export function normalizePhone(phone: string) {
+  return phone.replace(/\D/g, '').replace(/^977(?=\d{6,})/, '');
 }
 
 /** Friendly text for the limits the database enforces (see 0004_security.sql). */

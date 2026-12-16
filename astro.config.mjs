@@ -9,7 +9,9 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   site: 'https://dalbhat.example.com',
   output: 'server',
-  adapter: node({ mode: 'standalone' }),
+  // Largest request the server accepts: room for a gallery upload of 20 photos at 5 MB.
+  // (The default is 1 GB.) Public forms and the API read far less: see src/lib/validate.ts.
+  adapter: node({ mode: 'standalone', bodySizeLimit: 110 * 1024 * 1024 }),
   integrations: [react()],
   devToolbar: { enabled: false },
   security: {

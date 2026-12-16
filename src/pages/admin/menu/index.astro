@@ -17,34 +17,34 @@ if (Astro.request.method === 'POST') {
   if (action === 'quick') {
     // Inline price + availability edit for one item.
     const price = int(form.get('price'), -1);
-    if (price < 0 || price > 100000) return Astro.redirect(flash(here, 'err', 'Price must be between 0 and 100,000.'));
+    if (price < 0 || price > 100000) return Astro.redirect(flash(Astro.cookies, here, 'err', 'Price must be between 0 and 100,000.'));
     ({ error } = await db.from('menu_items').update({ price, is_available: form.get('is_available') === 'on' }).eq('id', str(form.get('id'), 64)));
     ok = 'Item updated.';
   } else if (action === 'flags') {
     // Homepage toggles: best seller / chef's special.
     const field = form.get('field');
-    if (field !== 'is_bestseller' && field !== 'is_chef_special') return Astro.redirect(flash(here, 'err', 'Unknown setting.'));
+    if (field !== 'is_bestseller' && field !== 'is_chef_special') return Astro.redirect(flash(Astro.cookies, here, 'err', 'Unknown setting.'));
     ({ error } = await db.from('menu_items').update({ [field]: form.get('value') === 'true' }).eq('id', str(form.get('id'), 64)));
     ok = 'Homepage updated.';
   } else if (action === 'add-category') {
     const name = str(form.get('name'), 60);
-    if (!name) return Astro.redirect(flash(here, 'err', 'Category name is required.'));
+    if (!name) return Astro.redirect(flash(Astro.cookies, here, 'err', 'Category name is required.'));
     const { count } = await db.from('categories').select('id', { count: 'exact', head: true });
     ({ error } = await db.from('categories').insert({ name, slug: slugify(name), sort: (count ?? 0) + 1 }));
     ok = `Category “${name}” added.`;
   } else if (action === 'rename-category') {
     const name = str(form.get('name'), 60);
-    if (!name) return Astro.redirect(flash(here, 'err', 'Category name is required.'));
+    if (!name) return Astro.redirect(flash(Astro.cookies, here, 'err', 'Category name is required.'));
     ({ error } = await db.from('categories').update({ name, sort: int(form.get('sort'), 0) }).eq('id', str(form.get('id'), 64)));
     ok = 'Category updated.';
   } else if (action === 'delete-category') {
     const id = str(form.get('id'), 64);
     const { count } = await db.from('menu_items').select('id', { count: 'exact', head: true }).eq('category_id', id);
-    if (count) return Astro.redirect(flash(here, 'err', 'Move or delete the dishes in this category first.'));
+    if (count) return Astro.redirect(flash(Astro.cookies, here, 'err', 'Move or delete the dishes in this category first.'));
     ({ error } = await db.from('categories').delete().eq('id', id));
     ok = 'Category deleted.';
   }
-  return Astro.redirect(flash(here, error ? 'err' : 'ok', error ? dbErrorMessage(error.message) : ok));
+  return Astro.redirect(flash(Astro.cookies, here, error ? 'err' : 'ok', error ? dbErrorMessage(error.message) : ok));
 }
 
 const [cats, items] = await Promise.all([
@@ -71,7 +71,7 @@ const uncategorised = menu.filter((m) => !categories.some((c) => c.id === m.cate
             <input class="input flex-1" name="name" value={c.name} aria-label="Category name" required maxlength="60" />
             <button class="btn-outline py-1.5">Save</button>
           </form>
-          <form method="post" onsubmit="return confirm('Delete this category?')">
+          <form method="post" data-confirm="Delete this category?">
             <input type="hidden" name="action" value="delete-category" />
             <input type="hidden" name="id" value={c.id} />
             <button class="text-sm text-chili hover:underline">Delete</button>

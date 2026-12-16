@@ -11,7 +11,7 @@ const isNew = id === 'new';
 let post: Partial<Post> = { published: false, content: '' };
 if (!isNew) {
   const { data } = await db.from('posts').select('*').eq('id', id).maybeSingle();
-  if (!data) return Astro.redirect(flash('/admin/blog', 'err', 'Post not found.'));
+  if (!data) return Astro.redirect(flash(Astro.cookies, '/admin/blog', 'err', 'Post not found.'));
   post = data as Post;
 }
 
@@ -24,7 +24,7 @@ if (Astro.request.method === 'POST') {
     const { error: e } = await db.from('posts').delete().eq('id', id);
     if (!e) {
       await removeImage(db, pathFromUrl(originalCover));
-      return Astro.redirect(flash('/admin/blog', 'ok', 'Post deleted.'));
+      return Astro.redirect(flash(Astro.cookies, '/admin/blog', 'ok', 'Post deleted.'));
     }
     error = e.message;
   } else {
@@ -59,7 +59,7 @@ if (Astro.request.method === 'POST') {
         if (values.cover_url !== originalCover) await removeImage(db, pathFromUrl(values.cover_url));
       } else {
         if (values.cover_url !== originalCover) await removeImage(db, pathFromUrl(originalCover));
-        return Astro.redirect(flash('/admin/blog', 'ok', `“${title}” saved.`));
+        return Astro.redirect(flash(Astro.cookies, '/admin/blog', 'ok', `“${title}” saved.`));
       }
     }
   }
@@ -93,7 +93,7 @@ if (Astro.request.method === 'POST') {
     <div><button class="btn-primary">{isNew ? 'Create post' : 'Save changes'}</button></div>
   </form>
   {!isNew && (
-    <form method="post" class="mt-4" onsubmit="return confirm('Delete this post permanently?')">
+    <form method="post" class="mt-4" data-confirm="Delete this post permanently?">
       <input type="hidden" name="action" value="delete" />
       <button class="text-sm text-chili hover:underline">Delete this post</button>
     </form>

@@ -10,8 +10,9 @@ interface Props {
 }
 const { title } = Astro.props;
 const path = Astro.url.pathname;
-const ok = Astro.url.searchParams.get('ok');
-const err = Astro.url.searchParams.get('err');
+// Messages come from a short-lived cookie set by the last admin action, never from the address bar.
+const ok = Astro.locals.flash?.kind === 'ok' ? Astro.locals.flash.message : null;
+const err = Astro.locals.flash?.kind === 'err' ? Astro.locals.flash.message : null;
 const links = [
   { href: '/admin', label: 'Dashboard', icon: '📊' },
   { href: '/admin/orders', label: 'Orders', icon: '🧾' },
@@ -66,5 +67,17 @@ const active = (href: string) => (href === '/admin' ? path === '/admin' : path.s
         <form method="post" action="/admin/logout" class="mt-10 md:hidden"><button class="text-sm text-chili hover:underline">Log out</button></form>
       </main>
     </div>
+    <script>
+      // Inline onsubmit/onchange handlers are blocked by the Content-Security-Policy,
+      // so the confirm prompts and auto-submitting selects are wired up here instead.
+      document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (form instanceof HTMLFormElement && form.dataset.confirm && !confirm(form.dataset.confirm)) e.preventDefault();
+      });
+      document.addEventListener('change', (e) => {
+        const el = e.target;
+        if (el instanceof HTMLSelectElement && el.hasAttribute('data-autosubmit')) el.form?.requestSubmit();
+      });
+    </script>
   </body>
 </html>
