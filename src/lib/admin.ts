@@ -9,11 +9,26 @@ const ALLOWED = new Map([
 ]);
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
+function looksLike(b: Uint8Array, ext: string) {
+  const ascii = (from: number, to: number) => String.fromCharCode(...b.slice(from, to));
+  switch (ext) {
+    case 'jpg': return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+    case 'png': return b[0] === 0x89 && ascii(1, 4) === 'PNG';
+    case 'webp': return ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP';
+    case 'avif': return ascii(4, 8) === 'ftyp' && /^(avif|avis|mif1|msf1)$/.test(ascii(8, 12));
+    default: return false;
+  }
+}
+
 /** Upload an image to the media bucket and return its public URL and storage path. */
 export async function uploadImage(db: SupabaseClient, file: File, folder: 'gallery' | 'menu' | 'blog') {
   const ext = ALLOWED.get(file.type);
   if (!ext) throw new Error('Only JPG, PNG, WebP or AVIF images are allowed.');
   if (file.size > MAX_UPLOAD_BYTES) throw new Error('Images must be 5 MB or smaller.');
+  // The browser sets file.type, so also check the file really starts like that kind of image.
+  if (!looksLike(new Uint8Array(await file.slice(0, 16).arrayBuffer()), ext)) {
+    throw new Error('That file is not a real JPG, PNG, WebP or AVIF image.');
+  }
   const path = `${folder}/${crypto.randomUUID()}.${ext}`;
   const { error } = await db.storage.from(MEDIA_BUCKET).upload(path, file, {
     contentType: file.type,
