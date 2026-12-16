@@ -1,7 +1,8 @@
 import type { APIRoute } from 'astro';
 import { getMenuItemsByIds } from '@/lib/data';
 import type { OrderLine } from '@/lib/types';
-import { int, isValidPhone, json, limitMessage, readJson, str } from '@/lib/validate';
+import { clientIp, hit } from '@/lib/rate-limit';
+import { int, isValidPhone, json, limitMessage, normalizePhone, readJson, str } from '@/lib/validate';
 
 function makeRef() {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -9,19 +10,24 @@ function makeRef() {
   return 'DB-' + Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
 }
 
-export const POST: APIRoute = async ({ request, locals }) => {
+export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
+  // At most 10 orders per visitor (IP address) every 30 minutes.
+  if (!hit(`order:${clientIp(() => clientAddress)}`, 10, 30 * 60_000)) {
+    return json({ error: 'Too many orders from this connection. Please call us or try again later.' }, 429);
+  }
   const body = await readJson(request);
   if (!body) return json({ error: 'Invalid request.' }, 400);
 
   const name = str(body.name, 80);
-  const phone = str(body.phone, 20);
+  const rawPhone = str(body.phone, 20);
   const orderType = body.orderType === 'pickup' ? 'pickup' : 'delivery';
   const address = str(body.address, 300);
   const notes = str(body.notes, 300);
   const rawItems = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
 
   if (name.length < 2) return json({ error: 'Please enter your name.' }, 400);
-  if (!isValidPhone(phone)) return json({ error: 'Please enter a valid phone number.' }, 400);
+  if (!isValidPhone(rawPhone)) return json({ error: 'Please enter a valid phone number.' }, 400);
+  const phone = normalizePhone(rawPhone);
   if (orderType === 'delivery' && address.length < 5) return json({ error: 'Please enter a delivery address.' }, 400);
 
   const qtyById = new Map<string, number>();

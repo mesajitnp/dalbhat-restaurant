@@ -11,8 +11,8 @@ const isNew = id === 'new';
 let offer: Partial<Offer> = { is_active: true, sort: 0 };
 if (!isNew) {
   const { data, error: e } = await db.from('offers').select('*').eq('id', id).maybeSingle();
-  if (e) return Astro.redirect(flash('/admin/offers', 'err', dbErrorMessage(e.message)));
-  if (!data) return Astro.redirect(flash('/admin/offers', 'err', 'Offer not found.'));
+  if (e) return Astro.redirect(flash(Astro.cookies, '/admin/offers', 'err', dbErrorMessage(e.message)));
+  if (!data) return Astro.redirect(flash(Astro.cookies, '/admin/offers', 'err', 'Offer not found.'));
   offer = data as Offer;
 }
 
@@ -34,7 +34,7 @@ if (Astro.request.method === 'POST') {
     const { error: e } = await db.from('offers').delete().eq('id', id);
     if (!e) {
       await removeImage(db, pathFromUrl(originalImage));
-      return Astro.redirect(flash('/admin/offers', 'ok', `Deleted ${offer.title}.`));
+      return Astro.redirect(flash(Astro.cookies, '/admin/offers', 'ok', `Deleted ${offer.title}.`));
     }
     error = e.message;
   } else {
@@ -70,7 +70,7 @@ if (Astro.request.method === 'POST') {
         if (res.error) error = dbErrorMessage(res.error.message);
         else {
           if (values.image_url !== originalImage) await removeImage(db, pathFromUrl(originalImage));
-          return Astro.redirect(flash('/admin/offers', 'ok', `${values.title} saved.`));
+          return Astro.redirect(flash(Astro.cookies, '/admin/offers', 'ok', `${values.title} saved.`));
         }
       }
     }
@@ -110,7 +110,7 @@ if (Astro.request.method === 'POST') {
     <div class="sm:col-span-2"><button class="btn-primary">{isNew ? 'Add offer' : 'Save changes'}</button></div>
   </form>
   {!isNew && (
-    <form method="post" class="mt-4" onsubmit="return confirm('Delete this offer permanently?')">
+    <form method="post" class="mt-4" data-confirm="Delete this offer permanently?">
       <input type="hidden" name="action" value="delete" />
       <button class="text-sm text-chili hover:underline">Delete this offer</button>
     </form>

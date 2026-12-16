@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AstroCookies } from 'astro';
 import { MEDIA_BUCKET } from './supabase';
 
 const ALLOWED = new Map([
@@ -56,11 +57,39 @@ export function fileFrom(form: FormData, key: string): File | null {
   return f instanceof File && f.size > 0 ? f : null;
 }
 
-/** Build a redirect URL with a one-off flash message. */
-export function flash(path: string, kind: 'ok' | 'err', message: string) {
+export const FLASH_COOKIE = 'admin_flash';
+export type Flash = { kind: 'ok' | 'err'; message: string };
+
+/**
+ * Keep a one-off message for the next admin page in a short-lived cookie and return the
+ * path to redirect to. The message is not put in the address bar, so nobody can send an
+ * admin a link that shows a fake notice inside the portal.
+ */
+export function flash(cookies: AstroCookies, path: string, kind: 'ok' | 'err', message: string) {
+  cookies.set(FLASH_COOKIE, JSON.stringify({ kind, message: message.slice(0, 500) } satisfies Flash), {
+    path: '/admin',
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: import.meta.env.PROD,
+    maxAge: 60,
+  });
   const url = new URL(path, 'http://x');
-  url.searchParams.set(kind, message);
+  // Only ever send the admin back to a page of the portal.
+  if (!url.pathname.startsWith('/admin') || url.pathname.startsWith('//')) return '/admin';
   return url.pathname + url.search;
+}
+
+/** Read and clear the flash message (called by the middleware on admin pages). */
+export function takeFlash(cookies: AstroCookies): Flash | null {
+  const raw = cookies.get(FLASH_COOKIE)?.value;
+  if (!raw) return null;
+  cookies.delete(FLASH_COOKIE, { path: '/admin' });
+  try {
+    const f = JSON.parse(raw) as Flash;
+    return (f.kind === 'ok' || f.kind === 'err') && typeof f.message === 'string' ? f : null;
+  } catch {
+    return null;
+  }
 }
 
 export const STATUS_LABELS: Record<string, string> = {

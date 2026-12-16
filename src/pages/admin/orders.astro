@@ -13,9 +13,9 @@ if (Astro.request.method === 'POST') {
   const id = str(form.get('id'), 64);
   const status = str(form.get('status'), 32) as OrderStatus;
   const back = str(form.get('back'), 200) || '/admin/orders';
-  if (!ORDER_STATUSES.includes(status)) return Astro.redirect(flash(back, 'err', 'Unknown status.'));
+  if (!ORDER_STATUSES.includes(status)) return Astro.redirect(flash(Astro.cookies, back, 'err', 'Unknown status.'));
   const { error } = await db.from('orders').update({ status }).eq('id', id);
-  return Astro.redirect(flash(back, error ? 'err' : 'ok', error ? error.message : `Order marked ${STATUS_LABELS[status]}.`));
+  return Astro.redirect(flash(Astro.cookies, back, error ? 'err' : 'ok', error ? error.message : `Order marked ${STATUS_LABELS[status]}.`));
 }
 
 const filter = Astro.url.searchParams.get('status') ?? 'active';

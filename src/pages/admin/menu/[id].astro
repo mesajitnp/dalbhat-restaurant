@@ -14,7 +14,7 @@ const categories = (cats ?? []) as Category[];
 let item: Partial<MenuItem> = { is_veg: true, is_available: true, spice_level: 0, tags: [], category_id: categories[0]?.id };
 if (!isNew) {
   const { data } = await db.from('menu_items').select('*').eq('id', id).maybeSingle();
-  if (!data) return Astro.redirect(flash('/admin/menu', 'err', 'Dish not found.'));
+  if (!data) return Astro.redirect(flash(Astro.cookies, '/admin/menu', 'err', 'Dish not found.'));
   item = data as MenuItem;
 }
 
@@ -27,7 +27,7 @@ if (Astro.request.method === 'POST') {
     const { error: e } = await db.from('menu_items').delete().eq('id', id);
     if (!e) {
       await removeImage(db, pathFromUrl(originalImage));
-      return Astro.redirect(flash('/admin/menu', 'ok', `Deleted ${item.name}.`));
+      return Astro.redirect(flash(Astro.cookies, '/admin/menu', 'ok', `Deleted ${item.name}.`));
     }
     error = e.message;
   } else {
@@ -68,7 +68,7 @@ if (Astro.request.method === 'POST') {
         if (res.error) error = dbErrorMessage(res.error.message);
         else {
           if (values.image_url !== originalImage) await removeImage(db, pathFromUrl(originalImage));
-          return Astro.redirect(flash('/admin/menu', 'ok', `${values.name} saved.`));
+          return Astro.redirect(flash(Astro.cookies, '/admin/menu', 'ok', `${values.name} saved.`));
         }
       }
     }
@@ -130,7 +130,7 @@ if (Astro.request.method === 'POST') {
     </form>
   )}
   {!isNew && (
-    <form method="post" class="mt-4" onsubmit="return confirm('Delete this dish permanently?')">
+    <form method="post" class="mt-4" data-confirm="Delete this dish permanently?">
       <input type="hidden" name="action" value="delete" />
       <button class="text-sm text-chili hover:underline">Delete this dish</button>
     </form>

@@ -1,4 +1,5 @@
 import { defineMiddleware } from 'astro:middleware';
+import { takeFlash } from '@/lib/admin';
 import { createSupabase } from '@/lib/supabase';
 
 const PUBLIC_ADMIN_PATHS = ['/admin/login', '/admin/setup'];
@@ -22,6 +23,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const supabase = createSupabase(context.request, context.cookies);
   context.locals.supabase = supabase;
   context.locals.user = null;
+  context.locals.flash = null;
 
   const path = context.url.pathname;
   const isAdminArea = path.startsWith('/admin') || path.startsWith('/api/admin');
@@ -37,6 +39,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
       return context.redirect('/admin/login?error=not-admin');
     }
     context.locals.user = data.user;
+    // A one-off message from the last admin action (see flash() in src/lib/admin.ts).
+    if (context.request.method === 'GET') context.locals.flash = takeFlash(context.cookies);
   }
 
   const response = await next();
