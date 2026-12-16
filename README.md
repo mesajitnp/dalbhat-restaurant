@@ -36,8 +36,8 @@ Without Supabase settings the public site runs on the sample menu in `src/data/s
 ## Connecting Supabase
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. In **SQL Editor**, run `supabase/migrations/0001_init.sql`, `0002_grants.sql` and `0003_homepage.sql` in order, then `supabase/seed.sql` to load the sample menu and, optionally, `supabase/seed-homepage.sql` for sample best sellers, chef's specials and offers.
-3. Copy the project URL and anon key from **Project settings → API** into `.env`.
+2. In **SQL Editor**, run `supabase/migrations/0001_init.sql`, `0002_grants.sql`, `0003_homepage.sql` and `0004_security.sql` in order, then `supabase/seed.sql` to load the sample menu and, optionally, `supabase/seed-homepage.sql` for sample best sellers, chef's specials and offers.
+3. Copy the project URL and the **publishable** (anon) key from **Project settings → API** into `.env`. Never put the `service_role` / secret key in this project.
 4. In **Authentication → Users**, add a user with an email and password for the restaurant admin. Under **Authentication → Providers → Email**, turn off "Allow new users to sign up".
 5. Give that user admin access in the SQL editor:
    ```sql
@@ -45,6 +45,17 @@ Without Supabase settings the public site runs on the sample menu in `src/data/s
    select id from auth.users where email = 'admin@example.com';
    ```
 6. Restart `npm run dev` and log in at `/admin`.
+
+## Security
+
+- `.env` is git-ignored and must never be committed. `.env.example` (no values) is the only env file in the repo.
+- The publishable/anon key is meant to be public: it ships to every visitor's browser. What protects the data is row level security (`0001`), the table grants (`0002`) and the checks in `0004_security.sql`.
+- The `service_role` / secret key bypasses all of that. The site never needs it; keep it out of `.env`, code and chats.
+- Admins are only the users listed in `public.admins`. Keep public sign-ups turned off in Supabase.
+- The database rebuilds every order from real menu prices and limits orders and bookings per phone number, so calls that skip the website can't fake totals or flood the admin.
+- Every response carries a Content-Security-Policy (Astro hashes its own scripts), `X-Frame-Options: DENY`, `nosniff`, a referrer policy and HSTS. Form posts from other sites are rejected (`security.checkOrigin`).
+- Blog markdown is rendered with raw HTML escaped and only http(s), mailto, tel and same-site links allowed.
+- Run `npm audit` before each deploy.
 
 ## Restaurant details
 

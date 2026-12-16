@@ -7,3 +7,10 @@ dist/
 .DS_Store
 *.log
 .vercel/
+
+# Secrets: never commit keys, certificates or Supabase CLI state.
+*.pem
+*.key
+.env*.local
+supabase/.temp/
+supabase/.branches/

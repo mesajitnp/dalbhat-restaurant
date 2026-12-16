@@ -12,6 +12,21 @@ export default defineConfig({
   adapter: node({ mode: 'standalone' }),
   integrations: [react()],
   devToolbar: { enabled: false },
+  security: {
+    // Reject form posts and API calls that come from other websites (CSRF).
+    checkOrigin: true,
+    // Content-Security-Policy: Astro hashes its own scripts and styles, so injected
+    // scripts won't run. Extra rules that need a header are in src/middleware.ts.
+    csp: {
+      directives: [
+        "default-src 'self'",
+        "img-src 'self' data: https://*.supabase.co",
+        "font-src 'self'",
+        "connect-src 'self'",
+        'frame-src https://www.google.com https://maps.google.com',
+      ],
+    },
+  },
   vite: {
     plugins: [tailwindcss()],
   },

@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getMenuItemsByIds } from '@/lib/data';
 import type { OrderLine } from '@/lib/types';
-import { int, isValidPhone, json, str } from '@/lib/validate';
+import { int, isValidPhone, json, limitMessage, readJson, str } from '@/lib/validate';
 
 function makeRef() {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -10,12 +10,8 @@ function makeRef() {
 }
 
 export const POST: APIRoute = async ({ request, locals }) => {
-  let body: Record<string, unknown>;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: 'Invalid request.' }, 400);
-  }
+  const body = await readJson(request);
+  if (!body) return json({ error: 'Invalid request.' }, 400);
 
   const name = str(body.name, 80);
   const phone = str(body.phone, 20);
@@ -65,6 +61,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     });
     if (error) {
       console.error('order insert failed', error);
+      const limit = limitMessage(error);
+      if (limit) return json({ error: limit }, 429);
       return json({ error: 'Could not save your order. Please try again.' }, 500);
     }
   }

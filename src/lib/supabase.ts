@@ -10,6 +10,9 @@ export const isSupabaseConfigured = Boolean(url && anonKey);
 export function createSupabase(request: Request, cookies: AstroCookies) {
   if (!url || !anonKey) return null;
   return createServerClient(url, anonKey, {
+    // The session is only read on the server, so keep it away from page scripts
+    // (httpOnly) and send it over https only once the site is live.
+    cookieOptions: { httpOnly: true, secure: import.meta.env.PROD, sameSite: 'lax', path: '/' },
     cookies: {
       getAll() {
         return parseCookieHeader(request.headers.get('Cookie') ?? '').map((c) => ({
